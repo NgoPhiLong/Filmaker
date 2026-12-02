@@ -3,3 +3,13 @@ obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
+
+# longanim: generated per-story outputs (regenerate with build-timeline/render)
+**/output/
+studio/**/assets/placeholders/
+studio/**/assets/composites/
+studio/**/assets/fonts/
+studio/**/assets/sfx/
+studio/**/assets/music/
+studio/**/prompts.md
+studio/**/prompts.json

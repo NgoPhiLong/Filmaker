@@ -1,1 +1,12 @@
-<Solution />
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LongAnimation.Cli/LongAnimation.Cli.csproj" />
+    <Project Path="src/LongAnimation.Core/LongAnimation.Core.csproj" />
+    <Project Path="src/LongAnimation.Desktop/LongAnimation.Desktop.csproj" />
+    <Project Path="src/LongAnimation.Media/LongAnimation.Media.csproj" />
+    <Project Path="src/LongAnimation.Web/LongAnimation.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LongAnimation.Tests/LongAnimation.Tests.csproj" />
+  </Folder>
+</Solution>
