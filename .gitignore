@@ -8,6 +8,7 @@ riderModule.iml
 **/output/
 studio/**/assets/placeholders/
 studio/**/assets/composites/
+studio/**/assets/layered-generated/
 studio/**/assets/fonts/
 studio/**/assets/sfx/
 studio/**/assets/music/

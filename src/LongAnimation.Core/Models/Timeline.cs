@@ -84,9 +84,22 @@ public sealed record TimelineScene
     public required IReadOnlyList<AudioClip> Voice { get; init; }
     public required IReadOnlyList<AudioClip> Sfx { get; init; }
     public required IReadOnlyList<Caption> Captions { get; init; }
+    public IReadOnlyList<TimelineOverlay>? Overlays { get; init; }
 
     [JsonIgnore]
     public int EndMs => StartMs + DurationMs;
+}
+
+public sealed record TimelineOverlay
+{
+    public required string AssetId { get; init; }
+    public required int StartMs { get; init; }
+    public required int EndMs { get; init; }
+    public required double X { get; init; }
+    public required double Y { get; init; }
+    public required double Width { get; init; }
+    public required double Height { get; init; }
+    public bool? WhiteBackplate { get; init; }
 }
 
 public sealed record TimelineTransition
@@ -117,6 +130,13 @@ public sealed record Caption
     public required int StartMs { get; init; }
     public required int EndMs { get; init; }
     public required string StyleId { get; init; }
+    public CaptionPlacement? Placement { get; init; }
+}
+
+public sealed record CaptionPlacement
+{
+    public required double X { get; init; }
+    public required double Y { get; init; }
 }
 
 /// <summary>Music bed placed on the absolute timeline.</summary>

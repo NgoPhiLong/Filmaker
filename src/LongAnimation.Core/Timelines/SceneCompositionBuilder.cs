@@ -6,6 +6,8 @@ namespace LongAnimation.Core.Timelines;
 
 public static class SceneCompositionBuilder
 {
+    public sealed record SceneBackground(string? Path, double FloorFraction);
+
     private static readonly IReadOnlyDictionary<string, (string File, double Floor)> Backgrounds = new Dictionary<string, (string, double)>(StringComparer.Ordinal)
     {
         ["bedroom"] = ("bedroom.jpg", 0.89),
@@ -29,6 +31,24 @@ public static class SceneCompositionBuilder
     };
 
     public static SceneComposition? Build(StoryScene scene, string studioRoot, BrandVideo video, IssueSink sink, string path)
+    {
+        var background = SelectBackground(scene, studioRoot, sink, path);
+        if (background is null) return null;
+
+        var layers = new List<CompositeLayer>();
+        sink.Warning("BUILD_COMPOSE_APPROXIMATION", path,
+            $"Scene '{scene.Id}' dùng ảnh ghép tĩnh; action, đạo cụ và tương tác với bối cảnh không được tự tạo. Hãy xem lại bố cục.");
+        for (var index = 0; index < scene.Characters.Count; index++)
+        {
+            var layer = SelectCharacter(scene.Camera, scene.Characters[index], studioRoot, sink, $"{path}/characters/{index}");
+            if (layer is null) return null;
+            layers.Add(layer);
+        }
+
+        return new SceneComposition(video.Width, video.Height, video.Background, background.Path, background.FloorFraction, layers);
+    }
+
+    public static SceneBackground? SelectBackground(StoryScene scene, string studioRoot, IssueSink sink, string path)
     {
         var id = scene.BackgroundId ?? GuessBackground(scene.Location);
         if (id is null)
@@ -62,64 +82,59 @@ public static class SceneCompositionBuilder
             }
         }
 
-        var layers = new List<CompositeLayer>();
-        sink.Warning("BUILD_COMPOSE_APPROXIMATION", path,
-            $"Scene '{scene.Id}' dùng ảnh ghép tĩnh; action, đạo cụ và tương tác với bối cảnh không được tự tạo. Hãy xem lại bố cục.");
-        var close = scene.Camera is CameraShot.ExtremeCloseUp or CameraShot.CloseUp or CameraShot.MediumCloseUp;
-        for (var index = 0; index < scene.Characters.Count; index++)
+        return new SceneBackground(background, floor);
+    }
+
+    public static CompositeLayer? SelectCharacter(CameraShot camera, SceneCharacter character, string studioRoot, IssueSink sink, string path)
+    {
+        var close = camera is CameraShot.ExtremeCloseUp or CameraShot.CloseUp or CameraShot.MediumCloseUp;
+        if (character.CharacterId != "long")
         {
-            var character = scene.Characters[index];
-            var itemPath = $"{path}/characters/{index}";
-            if (character.CharacterId != "long")
-            {
-                sink.Error("BUILD_COMPOSE_CHARACTER", itemPath, $"Chưa có bộ hình ghép cho nhân vật '{character.CharacterId}'.");
-                return null;
-            }
-
-            var expression = ExpressionAliases.GetValueOrDefault(character.Expression, character.Expression);
-            var pose = character.Pose is null ? null : PoseAliases.GetValueOrDefault(character.Pose, character.Pose);
-            var spriteRoot = Path.Combine(studioRoot, "visuals", "characters", "long");
-            var posePath = pose is null ? null : Path.Combine(spriteRoot, "poses", pose + ".png");
-            var isFace = close || posePath is null || !File.Exists(posePath);
-            var image = isFace ? Path.Combine(spriteRoot, "expressions", expression + ".png") : posePath!;
-            if (!File.Exists(image))
-            {
-                sink.Error("BUILD_COMPOSE_SPRITE", itemPath, $"Không có ảnh {(isFace ? "biểu cảm" : "tư thế")} phù hợp: '{image}'.");
-                return null;
-            }
-
-            if (isFace && !close)
-            {
-                sink.Warning("BUILD_COMPOSE_POSE", itemPath, $"Không có hình toàn thân cho tư thế '{character.Pose ?? "(không chọn)"}'; dùng biểu cảm '{expression}'.");
-            }
-            else if (isFace && character.Pose is not null)
-            {
-                sink.Warning("BUILD_COMPOSE_POSE", itemPath, $"Cảnh cận mặt dùng biểu cảm '{expression}', không thể hiện tư thế '{character.Pose}'.");
-            }
-            else if (!isFace)
-            {
-                sink.Warning("BUILD_COMPOSE_EXPRESSION", itemPath, $"Dùng ảnh tư thế '{pose}' với biểu cảm có sẵn trong ảnh; không ghép riêng biểu cảm '{character.Expression}'.");
-            }
-
-            if (isFace && expression != character.Expression)
-            {
-                sink.Warning("BUILD_COMPOSE_EXPRESSION", itemPath, $"Không có ảnh biểu cảm '{character.Expression}'; dùng '{expression}'.");
-            }
-
-            if (!isFace && pose != character.Pose)
-            {
-                sink.Warning("BUILD_COMPOSE_POSE", itemPath, $"Không có ảnh tư thế '{character.Pose}'; dùng '{pose}'.");
-            }
-
-            if (character.Position is StagePosition.Foreground or StagePosition.Background)
-            {
-                sink.Warning("BUILD_COMPOSE_POSITION", itemPath, $"Vị trí '{character.Position}' được đặt ở giữa; ảnh ghép chưa hỗ trợ chiều sâu.");
-            }
-
-            layers.Add(new CompositeLayer(image, character.Position ?? StagePosition.Center, isFace));
+            sink.Error("BUILD_COMPOSE_CHARACTER", path, $"Chưa có bộ hình ghép cho nhân vật '{character.CharacterId}'.");
+            return null;
         }
 
-        return new SceneComposition(video.Width, video.Height, video.Background, background, floor, layers);
+        var expression = ExpressionAliases.GetValueOrDefault(character.Expression, character.Expression);
+        var pose = character.Pose is null ? null : PoseAliases.GetValueOrDefault(character.Pose, character.Pose);
+        var spriteRoot = Path.Combine(studioRoot, "visuals", "characters", "long");
+        var posePath = pose is null ? null : Path.Combine(spriteRoot, "poses", pose + ".png");
+        var isFace = close || posePath is null || !File.Exists(posePath);
+        var image = isFace ? Path.Combine(spriteRoot, "expressions", expression + ".png") : posePath!;
+        if (!File.Exists(image))
+        {
+            sink.Error("BUILD_COMPOSE_SPRITE", path, $"Không có ảnh {(isFace ? "biểu cảm" : "tư thế")} phù hợp: '{image}'.");
+            return null;
+        }
+
+        if (isFace && !close)
+        {
+            sink.Warning("BUILD_COMPOSE_POSE", path, $"Không có hình toàn thân cho tư thế '{character.Pose ?? "(không chọn)"}'; dùng biểu cảm '{expression}'.");
+        }
+        else if (isFace && character.Pose is not null)
+        {
+            sink.Warning("BUILD_COMPOSE_POSE", path, $"Cảnh cận mặt dùng biểu cảm '{expression}', không thể hiện tư thế '{character.Pose}'.");
+        }
+        else if (!isFace)
+        {
+            sink.Warning("BUILD_COMPOSE_EXPRESSION", path, $"Dùng ảnh tư thế '{pose}' với biểu cảm có sẵn trong ảnh; không ghép riêng biểu cảm '{character.Expression}'.");
+        }
+
+        if (isFace && expression != character.Expression)
+        {
+            sink.Warning("BUILD_COMPOSE_EXPRESSION", path, $"Không có ảnh biểu cảm '{character.Expression}'; dùng '{expression}'.");
+        }
+
+        if (!isFace && pose != character.Pose)
+        {
+            sink.Warning("BUILD_COMPOSE_POSE", path, $"Không có ảnh tư thế '{character.Pose}'; dùng '{pose}'.");
+        }
+
+        if (character.Position is StagePosition.Foreground or StagePosition.Background)
+        {
+            sink.Warning("BUILD_COMPOSE_POSITION", path, $"Vị trí '{character.Position}' được đặt ở giữa; ảnh ghép chưa hỗ trợ chiều sâu.");
+        }
+
+        return new CompositeLayer(image, character.Position ?? StagePosition.Center, isFace);
     }
 
     private static string? GuessBackground(string location)

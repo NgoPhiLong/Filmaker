@@ -81,6 +81,34 @@ public static class TimelineRules
                 }
             }
 
+            var overlays = scene.Overlays ?? [];
+            for (var k = 0; k < overlays.Count; k++)
+            {
+                var overlay = overlays[k];
+                var overlayPath = $"{path}/overlays/{k}";
+                Require(overlay.AssetId, $"{overlayPath}/assetId", AssetType.Image);
+                if (overlay.StartMs < 0 || overlay.StartMs >= overlay.EndMs || overlay.EndMs > scene.DurationMs)
+                {
+                    sink.Error("TIMELINE_OVERLAY_RANGE", overlayPath, $"Thời gian lớp {overlay.StartMs}–{overlay.EndMs}ms nằm ngoài scene ({scene.DurationMs}ms).");
+                }
+                else
+                {
+                    static int Frame(int ms, int fps) => (int)Math.Round((long)ms * fps / 1000.0, MidpointRounding.AwayFromZero);
+                    if (Frame(scene.StartMs + overlay.StartMs, canvas.Fps) >= Frame(scene.StartMs + overlay.EndMs, canvas.Fps))
+                    {
+                        sink.Error("TIMELINE_OVERLAY_TOO_SHORT", overlayPath, "Lớp ngắn hơn một khung hình ở frame rate hiện tại.");
+                    }
+                }
+
+                if (!double.IsFinite(overlay.X) || !double.IsFinite(overlay.Y)
+                    || !double.IsFinite(overlay.Width) || !double.IsFinite(overlay.Height)
+                    || overlay.X < 0 || overlay.Y < 0 || overlay.Width <= 0 || overlay.Height <= 0
+                    || overlay.X + overlay.Width > 1.000001 || overlay.Y + overlay.Height > 1.000001)
+                {
+                    sink.Error("TIMELINE_OVERLAY_BOUNDS", overlayPath, "Vị trí và kích thước của lớp phải nằm trong khung hình.");
+                }
+            }
+
             for (var k = 0; k < scene.Voice.Count; k++)
             {
                 var clip = scene.Voice[k];
@@ -209,6 +237,13 @@ public static class TimelineRules
             if (!timeline.CaptionStyles.ContainsKey(caption.StyleId))
             {
                 sink.Error("TIMELINE_UNKNOWN_STYLE", $"{captionPath}/styleId", $"Kiểu chữ '{caption.StyleId}' không có trong /captionStyles.");
+            }
+
+            if (caption.Placement is { } placement
+                && (!double.IsFinite(placement.X) || !double.IsFinite(placement.Y)
+                    || placement.X < 0 || placement.X > 1 || placement.Y < 0 || placement.Y > 1))
+            {
+                sink.Error("TIMELINE_CAPTION_POSITION", $"{captionPath}/placement", "Vị trí chữ phải nằm trong khung hình.");
             }
 
             if (!byStyle.TryGetValue(caption.StyleId, out var list))

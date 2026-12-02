@@ -4,6 +4,7 @@
     <Project Path="src/LongAnimation.Core/LongAnimation.Core.csproj" />
     <Project Path="src/LongAnimation.Desktop/LongAnimation.Desktop.csproj" />
     <Project Path="src/LongAnimation.Media/LongAnimation.Media.csproj" />
+    <Project Path="src/LongAnimation.PowerPoint/LongAnimation.PowerPoint.csproj" />
     <Project Path="src/LongAnimation.Web/LongAnimation.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">

@@ -32,7 +32,25 @@ internal static class UsageGuide
         • Chưa có rig/lip-sync; action, đạo cụ và tương tác với bối cảnh không được tự tạo.
         • Dùng ảnh tạm chỉ để xem trước khi thiếu ảnh/clip. Nó không che lỗi ghép cảnh.
 
-        4. DỰNG VIDEO
+        4. TIMELINE NHIỀU LỚP
+        • Chọn Chỉnh timeline nhiều lớp, bật chế độ rồi chọn FPS (mặc định 15).
+        • Mỗi scene chọn nền màu, bối cảnh studio hoặc ảnh/clip được phép sử dụng.
+        • Tự chọn ưu tiên file nền đã chọn, clip/ảnh scene, rồi bối cảnh studio.
+          Nền ngang được giữ đủ hình và thêm khoảng trống, không cắt trực tiếp.
+        • Chỉnh tư thế, biểu cảm, vị trí và hiện/ẩn Long theo từng câu thoại.
+          Để trống mốc để tự căn; nhập mili giây tính từ đầu scene để chỉnh thủ công.
+        • Cảnh cận mặt ưu tiên biểu cảm; ảnh toàn thân đã có biểu cảm cố định.
+          Không có chuyển động miệng hay đồng bộ khẩu hình với giọng.
+        • Thêm chữ hoặc ảnh đạo cụ và tùy chỉnh câu, thời gian, X/Y/rộng/cao.
+          Tọa độ là tỉ lệ 0–1 của khung dọc; chữ đặt tại tâm ô, không bị cắt theo ô.
+        • Chỉnh tiêu đề/chữ màn kết thúc trên scene mong muốn. Nên kiểm tra bố cục sau render.
+        • Ảnh Long hiện có phần trong suốt cả bên trong mặt. Khung trắng sau Long
+          giúp tránh nền xuyên qua; có thể tắt nhưng hình gốc chưa được sửa alpha.
+        • File chọn được sao chép vào assets\layered khi lưu. Tránh nền đã có Long
+          nếu không muốn nhân vật xuất hiện hai lần. Lưu và dựng lại timeline.
+        • Chế độ này ưu tiên hơn Tự ghép và ảnh tạm; tắt chế độ để dùng cách cũ.
+
+        5. DỰNG VIDEO
         • Dựng timeline: tạo timeline.json nhưng chưa xuất MP4.
         • Render timeline: dựng video từ timeline.json đã có.
         • Tạo video: chạy cả hai bước trong một lần.
@@ -43,13 +61,13 @@ internal static class UsageGuide
         • CRF mặc định 18; số thấp hơn cho hình nét hơn và file thường lớn hơn.
         • Giữ thư mục làm việc khi cần kiểm tra filtergraph, phụ đề và âm thanh.
 
-        5. THEO DÕI VÀ XEM KẾT QUẢ
+        6. THEO DÕI VÀ XEM KẾT QUẢ
         • Nhật ký hiển thị tiến trình, lỗi và cảnh báo.
         • Chỉ chạy một tác vụ tại một thời điểm. Hủy tác vụ để dừng.
         • Thành công: chọn Mở video hoặc Mở thư mục video.
         • Đóng ứng dụng khi đang chạy sẽ yêu cầu hủy và chờ tác vụ dừng.
 
-        6. DEBUG TRONG RIDER
+        7. DEBUG TRONG RIDER
         • Chọn project LongAnimation.Desktop làm cấu hình Run/Debug.
         • Đặt breakpoint trong MainForm.RunActionAsync, StudioCommandRunner.ExecuteAsync,
           Commands, TimelineBuilder hoặc VideoRenderer; chạy Debug.

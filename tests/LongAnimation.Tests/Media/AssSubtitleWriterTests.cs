@@ -113,6 +113,24 @@ public sealed class AssSubtitleWriterTests
     }
 
     [Fact]
+    public void Write_PlacedCaption_UsesCanvasCoordinatesAndEscapesText()
+    {
+        var timeline = TestData.Timeline();
+        var scene = timeline.Scenes[0];
+        timeline = timeline with
+        {
+            Scenes =
+            [
+                scene with { Captions = [new Caption { Text = "{chữ}", StartMs = 150, EndMs = 1650, StyleId = "main", Placement = new CaptionPlacement { X = 0.25, Y = 0.75 } }] },
+            ],
+        };
+
+        var ass = AssSubtitleWriter.Write(timeline);
+
+        Assert.Contains(@"{\an5\pos(270,1440)}(chữ)", ass);
+    }
+
+    [Fact]
     public void Write_CaptionsAcrossScenes_AreAbsoluteSortedAndUppercasedPerStyle()
     {
         var timeline = TestData.Timeline() with

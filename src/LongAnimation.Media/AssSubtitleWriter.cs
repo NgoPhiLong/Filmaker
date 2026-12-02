@@ -31,7 +31,11 @@ public static class AssSubtitleWriter
         {
             var uppercase = timeline.CaptionStyles.TryGetValue(caption.StyleId, out var style) && style.Uppercase;
             var text = uppercase ? caption.Text.ToUpperInvariant() : caption.Text;
-            ass.Append(CultureInfo.InvariantCulture, $"Dialogue: 0,{Time(start)},{Time(end)},{caption.StyleId},,0,0,0,,{Escape(text)}\n");
+            var placement = caption.Placement is { } point
+                ? string.Create(CultureInfo.InvariantCulture,
+                    $"{{\\an5\\pos({Math.Round(point.X * timeline.Canvas.Width, MidpointRounding.AwayFromZero)},{Math.Round(point.Y * timeline.Canvas.Height, MidpointRounding.AwayFromZero)})}}")
+                : "";
+            ass.Append(CultureInfo.InvariantCulture, $"Dialogue: 0,{Time(start)},{Time(end)},{caption.StyleId},,0,0,0,,{placement}{Escape(text)}\n");
         }
 
         return ass.ToString();

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace LongAnimation.Core.Studio;
 
@@ -14,6 +15,8 @@ public static class AssetConventions
     public const string ImagesFolder = "assets/images";
     public const string PlaceholdersFolder = "assets/placeholders";
     public const string CompositesFolder = "assets/composites";
+    public const string LayeredGeneratedFolder = "assets/layered-generated";
+    public const string LayeredMediaFolder = "assets/layered";
     public const string VoiceFolder = "assets/voice";
     public const string FontsFolder = "assets/fonts";
     public const string SfxFolder = "assets/sfx";
@@ -51,6 +54,11 @@ public static class AssetConventions
 
     public static string ToFullPath(string directory, string relativePath) =>
         Path.GetFullPath(Path.Combine(directory, relativePath.Replace('/', Path.DirectorySeparatorChar)));
+
+    public static bool IsSafeRelativePath(string path) =>
+        path.Length <= 260 && Regex.IsMatch(path,
+            @"^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$",
+            RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
     /// <summary>Makes a file name that satisfies the schema's relativePath pattern (ASCII, no spaces).</summary>
     public static string SafeFileName(string fileName, string fallbackStem)

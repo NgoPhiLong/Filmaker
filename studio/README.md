@@ -1,7 +1,7 @@
 # Studio — dữ liệu sản xuất video Long Animation
 
 Thư mục này chứa toàn bộ dữ liệu để công cụ `longanim` dựng video hoạt hình dọc 9:16 (30–90 giây):
-**story.json → timeline.json → MP4** (H.264/AAC, 1080×1920, 30 fps, −14 LUFS).
+**story.json → timeline.json → MP4** (H.264/AAC, 1080×1920, mặc định 30 fps ở chế độ cũ, 15 fps ở chế độ nhiều lớp, −14 LUFS).
 Mọi bước đều xác định: cùng dữ liệu đầu vào thì ra cùng timeline và cùng video.
 
 ## Cấu trúc
@@ -20,6 +20,78 @@ studio/
 
 `longanim` tìm thư viện bằng cách đi ngược lên các thư mục cha của `story.json` tới thư mục đầu tiên có
 `brand/brand.json`, nên mỗi story có thể nằm ở bất kỳ đâu bên dưới `studio/`.
+
+## Add-in PowerPoint
+
+Add-in chạy trực tiếp trong PowerPoint trên Windows, không cần web server hoặc FFmpeg. Cần PowerPoint **64-bit**,
+.NET 10 SDK và .NET 10 Windows Desktop Runtime **64-bit**. Để cài từ mã nguồn, đóng mọi cửa sổ PowerPoint, mở
+PowerShell tại thư mục chứa `Solution1.slnx` và chạy:
+
+```powershell
+.\tools\install-powerpoint-addin.ps1
+```
+
+Sau đó mở PowerPoint và chọn tab **Long Animation → Chỉnh cảnh và xuất video**. Script chỉ đăng ký add-in cho
+người dùng Windows hiện tại, không yêu cầu quyền quản trị và không tự đóng PowerPoint. Nếu không tìm thấy PowerPoint,
+có thể truyền `-PowerPointExePath "C:\duong-dan\POWERPNT.EXE"`. Chạy lại script khi cập nhật mã; nó từ chối
+ghi đè đăng ký khác hoặc cài trong khi PowerPoint đang chạy.
+
+### Tạo cảnh và xuất MP4
+
+1. Mỗi slide là một cảnh. Tạo bố cục dọc trong **Thiết kế → Kích thước Slide → Tùy chỉnh**, đặt tỉ lệ rộng:cao
+   **9:16**, rồi tự sắp xếp nền, các tư thế Long, chữ và đạo cụ. Thứ tự trước/sau được chỉnh trong PowerPoint.
+   Có thể dùng nhóm để các thành phần của một tư thế hiện/ẩn cùng lúc.
+2. Chọn slide trong PowerPoint, mở add-in và chọn **Nạp slide đang chọn**. Nhập thời lượng tối thiểu, mỗi câu thoại
+   trên một hàng và chọn file giọng nếu có. Bật phụ đề tự động nếu muốn, rồi chọn **Lưu cấu hình slide**.
+   Độ dài file giọng được PowerPoint đọc khi xuất; câu chưa có giọng được ước tính thời gian nhưng **không có tiếng**.
+3. Chọn một hình, chữ hoặc cả nhóm trên slide. Trong tab **Hình và mốc thời gian**, chọn **Nạp hình đang chọn**,
+   đặt vai trò và mốc hiện/ẩn rồi **Lưu mốc cho hình**. Mỗi mốc dùng số câu bắt đầu từ 1 **hoặc** mili giây tính
+   từ đầu slide; số câu 0/ô ms trống là đầu hoặc cuối slide. Mốc kết thúc theo câu nghĩa là ẩn ngay trước câu đó.
+   Ví dụ, đặt tư thế đầu **kết thúc trước câu 2** và tư thế kế **bắt đầu từ câu 2** để đổi tư thế theo thoại.
+   Vai trò chỉ giúp phân loại, không tự vẽ hay đổi tư thế. Hình có mốc sẽ hiện trong khoảng đó kể cả khi đang ẩn
+   trong Selection Pane; hình không có mốc giữ trạng thái hiển thị của slide.
+4. Lặp lại cho các cảnh rồi lưu bài trình chiếu bằng **Ctrl+S**: cấu hình của add-in được lưu trong slide và hình,
+   không tự ghi file PowerPoint. Nếu chuyển bài trình chiếu, mang theo các file giọng: đường dẫn được lưu tương đối
+   với bài đã lưu, hoặc tuyệt đối nếu chọn giọng trước khi lưu bài.
+5. Chọn **Xuất MP4**. Mặc định là 1080×1920 và 15 fps; các lựa chọn độ phân giải/FPS khác có trong cửa sổ.
+   PowerPoint có thể làm tròn kích thước, FPS và thời lượng thực tế; lựa chọn thử nhanh khoảng 270×480 có thể ra
+   268×480. Mức âm lượng giữ theo file gốc, không chuẩn hóa tự động. Kiểm tra video và các cảnh báo sau khi xuất.
+
+Mỗi trạng thái hiển thị phải dài ít nhất một khung hình, ví dụ tối thiểu 67 ms ở 15 fps. Nếu khoảng thời gian quá
+ngắn, hãy tăng thời lượng thoại/khoảng nghỉ hoặc chỉnh lại mốc bắt đầu và kết thúc của đối tượng.
+
+Thời lượng cảnh ít nhất bằng giá trị đã nhập và có thể dài hơn để đủ thoại. Mỗi slide tối đa 60 câu,
+bài trình chiếu tối đa 60 slide và 120 trạng thái hình. Không tạo khẩu hình. Slide ngang được thu vừa vào khung dọc
+với viền, **không tự bố trí lại**; muốn video dọc hợp lý, hãy tự thiết kế slide 9:16.
+
+Add-in xuất các trạng thái tĩnh theo mốc của Long Animation. **Animation và chuyển cảnh gốc của PowerPoint bị bỏ qua
+và được cảnh báo**; âm thanh/video nhúng, clip nền, đối tượng OLE và nội dung liên kết không được hỗ trợ và bị từ chối.
+Muốn dùng clip nền hiện tại phải dùng pipeline desktop/CLI bên dưới. Chỉ sử dụng hình, âm thanh hoặc video có quyền dùng.
+
+Nút **Hủy xuất** không dừng ngay bộ mã hóa của PowerPoint: nếu PowerPoint đang dựng, add-in chờ file tạm hoàn tất
+rồi bỏ kết quả, không ghi đè file đích. Giữ PowerPoint mở cho đến khi hủy xong. Nếu PowerPoint bị đóng đột ngột,
+dữ liệu tạm có thể còn trong thư mục `%TEMP%\LongAnimation-PowerPoint-...`.
+
+Nếu không thấy tab **Long Animation**, hãy đóng PowerPoint và chạy lại lệnh cài đặt. Sau đó kiểm tra
+**File → Options → Add-ins → Manage: COM Add-ins** hoặc **Disabled Items**; nếu add-in bị chính sách cơ quan vô
+hiệu hóa, hãy liên hệ bộ phận IT.
+
+### Gỡ cài đặt và debug
+
+Đóng PowerPoint rồi chạy:
+
+```powershell
+.\tools\uninstall-powerpoint-addin.ps1
+```
+
+Script chỉ gỡ đăng ký của add-in hiện tại; các bản đã publish được giữ lại tại
+`%LOCALAPPDATA%\LongAnimation\PowerPointAddIn\releases` để tránh xóa nhầm dữ liệu. Có thể tự xóa các thư mục này sau
+khi gỡ cài đặt nếu không cần nữa.
+
+Để debug trong Rider, cài bản có symbol bằng `.\tools\install-powerpoint-addin.ps1 -Configuration Debug`, mở PowerPoint,
+rồi **Attach to Process** vào `POWERPNT.EXE` bằng debugger .NET. Đặt breakpoint tại `PowerPointAddIn.OpenEditor`,
+`PowerPointEditor.ExportAsync`, `PowerPointExporter.ExportAsync` hoặc `PowerPointNativePresentation.PrepareSlide`.
+Không có server riêng cần debug.
 
 ## Ứng dụng desktop
 
@@ -42,14 +114,34 @@ Nhấn **Hướng dẫn sử dụng** để mở hướng dẫn ngay trong ứng
 1. Chọn story trong danh sách; dùng **Tải lại** nếu vừa thêm `story.json` vào studio.
 2. Kiểm tra studio hoặc story, rồi chọn **Tạo prompts** và **Xem prompts** để lấy hướng dẫn vẽ ảnh, thu giọng.
 3. Đặt ảnh/clip/giọng vào `assets/` theo hướng dẫn; thao tác này vẫn thực hiện bằng File Explorer.
-4. Chọn **Tự ghép nhân vật và bối cảnh** nếu muốn dùng bộ thiết kế, rồi chọn **Dựng timeline** và **Render timeline**,
+4. Chọn **Chỉnh timeline nhiều lớp** nếu muốn bố trí nền, nhân vật và chữ/đạo cụ theo thời gian. Hoặc chọn
+   **Tự ghép nhân vật và bối cảnh** để dùng cách ghép hình tĩnh cũ. Sau đó chọn **Dựng timeline** và **Render timeline**,
    hoặc **Tạo video** để chạy cả hai bước. Có thể chọn ảnh tạm khi chưa đủ hình. Thoại chưa thu vẫn không có tiếng.
 5. Theo dõi nhật ký và cảnh báo; có thể yêu cầu hủy tác vụ đang chạy. Khi render thành công, chọn **Mở video**
    hoặc **Mở thư mục video**. Mỗi lần render ghi đè file MP4 đích nếu đã tồn tại.
 
 Mục **Dựng video** cho phép chọn nhạc, đường dẫn MP4, preset, CRF và giữ thư mục làm việc. Đường dẫn tương đối
 được tính từ thư mục chứa story; có thể nhập đường dẫn tuyệt đối. Chỉ chạy một tác vụ tại một thời điểm.
-Giao diện điều khiển quy trình có sẵn, chưa hỗ trợ sửa story hay tải asset lên.
+Giao diện cho phép sửa phần trình bày của story và sao chép ảnh/clip được chọn vào story; các phần nội dung khác vẫn sửa trong JSON.
+
+### Timeline nhiều lớp
+
+Trong **Chỉnh timeline nhiều lớp**, bật chế độ và chọn FPS (mặc định 15). Chế độ này thay thế cách xử lý hình của
+`--compose`/`--placeholders`; tắt nó để giữ cách dựng cũ. Mỗi scene hỗ trợ tối đa một nhân vật Long:
+
+1. Chọn nền màu, bối cảnh trong studio hoặc ảnh/clip được phép dùng. **Tự chọn** ưu tiên file nền đã chọn, rồi
+   `assets/clips/<scene>`, `assets/images/<scene>`, cuối cùng là bối cảnh studio. Ảnh/clip ngang được thu vừa khung dọc,
+   phần dư là màu nền, không cắt thẳng khung ngang. Tránh nền đã có Long nếu không muốn nhân vật bị lặp.
+2. Với từng câu thoại, để trống để kế thừa thiết lập scene hoặc chọn tư thế, biểu cảm, vị trí và ẩn/hiện. Mốc trống
+   tự bám thời lượng từng file giọng; mốc nhập tay tính bằng **mili giây từ đầu scene**. Thiếu giọng thì chỉ ước tính
+   thời lượng, không sinh giọng nói. Không tạo chuyển động khẩu hình.
+3. Thêm lớp chữ hoặc ảnh đạo cụ; chọn câu hoặc thời điểm bắt đầu/kết thúc, và hộp X/Y/rộng/cao theo tỉ lệ 0–1 của
+   khung 9:16. Với chữ, hộp xác định tâm đặt chữ, không giới hạn kích thước hay cắt chữ theo hộp. Có thể chỉnh
+   tiêu đề/màn kết thúc bằng trường chữ của scene cuối; cần tự kiểm tra bố cục sau khi render.
+4. Ảnh Long hiện trong suốt cả ở một số vùng bên trong mặt. **Khung trắng sau Long** là giải pháp tạm, không sửa alpha
+   ảnh gốc; có thể tắt nếu không cần. Cảnh cận mặt ưu tiên biểu cảm; ảnh toàn thân dùng biểu cảm có sẵn.
+5. **Lưu và đóng**, rồi **Dựng timeline** hoặc **Tạo video**. File ảnh/clip mới được sao chép vào `assets/layered/`
+   khi lưu; hủy không sao chép. Nếu story đã thay đổi bên ngoài, editor từ chối ghi đè. Timeline cũ không tự cập nhật.
 
 ### Debug trong Rider
 
@@ -140,7 +232,8 @@ Không dùng `--placeholders` để che lỗi ghép cảnh: sửa thông tin ho�
 | Nhạc nền | `--music <file>` hoặc `musicId` trong `brand.audio.musicLibrary` | Tự lặp nếu ngắn hơn video; fade in/out và ducking theo brand. |
 
 Tên file không phân biệt hoa thường. Các thư mục sau do `longanim` tự sinh và không đưa vào git:
-`assets/placeholders/`, `assets/composites/`, `assets/fonts/`, `assets/sfx/`, `assets/music/`, `prompts.md`, `prompts.json`, `output/`.
+`assets/placeholders/`, `assets/composites/`, `assets/layered-generated/`, `assets/fonts/`, `assets/sfx/`,
+`assets/music/`, `prompts.md`, `prompts.json`, `output/`. File người dùng trong `assets/layered/` không bị bỏ qua.
 
 ### Thời lượng scene
 

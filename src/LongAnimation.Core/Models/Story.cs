@@ -19,6 +19,8 @@ public enum CameraShot
 
 public enum StagePosition { Left, Center, Right, Foreground, Background }
 
+public enum PresentationBackground { Auto, Plain, Design, Media }
+
 public sealed record Story
 {
     public const string Narrator = "narrator";
@@ -35,7 +37,14 @@ public sealed record Story
     public required IReadOnlyList<string> Cast { get; init; }
     public string? MusicId { get; init; }
     public string? Notes { get; init; }
+    public StoryPresentation? Presentation { get; init; }
     public required IReadOnlyList<StoryScene> Scenes { get; init; }
+}
+
+public sealed record StoryPresentation
+{
+    public bool? WhiteBackplate { get; init; }
+    public int? Fps { get; init; }
 }
 
 public sealed record StoryBrief
@@ -71,6 +80,38 @@ public sealed record StoryScene
     public string? TransitionIn { get; init; }
     public IReadOnlyList<SceneSfx>? Sfx { get; init; }
     public string? Notes { get; init; }
+    public ScenePresentation? Presentation { get; init; }
+}
+
+public sealed record ScenePresentation
+{
+    public PresentationBackground Background { get; init; }
+    public string? BackgroundPath { get; init; }
+    public IReadOnlyList<PresentationBeat>? Beats { get; init; }
+    public IReadOnlyList<PresentationElement>? Elements { get; init; }
+}
+
+public sealed record PresentationBeat
+{
+    public required int Line { get; init; }
+    public int? StartMs { get; init; }
+    public string? Pose { get; init; }
+    public string? Expression { get; init; }
+    public StagePosition? Position { get; init; }
+    public bool? Visible { get; init; }
+}
+
+public sealed record PresentationElement
+{
+    public string? Text { get; init; }
+    public string? Image { get; init; }
+    public int? Line { get; init; }
+    public int? StartMs { get; init; }
+    public int? EndMs { get; init; }
+    public required double X { get; init; }
+    public required double Y { get; init; }
+    public required double Width { get; init; }
+    public required double Height { get; init; }
 }
 
 public sealed record SceneCharacter

@@ -25,6 +25,7 @@ internal sealed class MainForm : Form
     private readonly Button _chooseStudio = Button("Chọn studio…");
     private readonly Button _refresh = Button("Tải lại");
     private readonly Button _openStory = Button("Mở thư mục story");
+    private readonly Button _editLayers = Button("Chỉnh timeline nhiều lớp…");
     private readonly Button _showPrompts = Button("Xem prompts");
     private readonly Button _cancel = Button("Hủy tác vụ");
     private readonly Button _openVideo = Button("Mở video");
@@ -56,6 +57,8 @@ internal sealed class MainForm : Form
         _chooseStudio.Click += (_, _) => ChooseStudio();
         _refresh.Click += (_, _) => ReloadStoriesSafely();
         _openStory.Click += (_, _) => OpenStoryFolder();
+        _editLayers.Name = "EditLayers";
+        _editLayers.Click += (_, _) => EditLayers();
         _showPrompts.Click += (_, _) => ShowPrompts();
         _cancel.Click += (_, _) => { _cancellation?.Cancel(); _status.Text = "Đã yêu cầu hủy…"; _cancel.Enabled = false; };
         _openVideo.Click += (_, _) => OpenVideo();
@@ -88,8 +91,9 @@ internal sealed class MainForm : Form
             Flow(ActionButton("Kiểm tra studio", "validate-studio"), ActionButton("Kiểm tra story", "validate-story")),
             Flow(ActionButton("Tạo prompts", "prompts"), _showPrompts));
         var render = Group("2. Dựng video",
+            _editLayers,
             _compose, _placeholders,
-            Hint("Ảnh ghép là hình tĩnh với chuyển động khung hình; chưa có lip-sync. Thoại chưa thu sẽ không có tiếng."),
+            Hint("Chế độ nhiều lớp ưu tiên hơn tự ghép và ảnh tạm. Không tạo khẩu hình. Thoại chưa thu sẽ không có tiếng."),
             Field("Nhạc nền (đường dẫn tuyệt đối hoặc tương đối với story)", _music, musicBrowse),
             Field("MP4 xuất ra (để trống: output\\<story-id>.mp4)", _output, outputBrowse),
             Field("Preset x264", _preset), Field("CRF (0–51; càng nhỏ càng nét)", _crf), _keepWork,
@@ -141,6 +145,14 @@ internal sealed class MainForm : Form
                 _noFileCheck.Checked, _placeholders.Checked, _music.Text, _output.Text,
                 _keepWork.Checked, _preset.SelectedItem as string, decimal.ToInt32(_crf.Value), _compose.Checked);
             var command = StudioCommandRunner.Parse(request, _catalog);
+            if (action == "render" && SelectedStory is { } selected)
+            {
+                var storyPath = _catalog.ResolveStory(selected.Path);
+                var timelinePath = Path.Combine(Path.GetDirectoryName(storyPath)!, "timeline.json");
+                if (File.Exists(timelinePath) && File.GetLastWriteTimeUtc(storyPath) > File.GetLastWriteTimeUtc(timelinePath)
+                    && MessageBox.Show(this, "Story đã thay đổi sau khi dựng timeline. Render vẫn dùng timeline cũ. Tiếp tục?",
+                        Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            }
             if (action is "render" or "produce"
                 && MessageBox.Show(this, "Video đích sẽ bị ghi đè nếu đã tồn tại. Tiếp tục?", Text,
                     MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
@@ -280,6 +292,7 @@ internal sealed class MainForm : Form
         _story.Enabled = !busy && _story.Items.Count > 0;
         _chooseStudio.Enabled = _refresh.Enabled = !busy;
         _openStory.Enabled = _showPrompts.Enabled = !busy && SelectedStory is not null;
+        _editLayers.Enabled = !busy && SelectedStory is not null;
         _cancel.Enabled = busy && !_closing;
         _openVideo.Enabled = _openOutput.Enabled = !busy && _videoPath is not null;
     }
@@ -299,6 +312,25 @@ internal sealed class MainForm : Form
     }
 
     private string StoryDirectory() => Path.GetDirectoryName(_catalog.ResolveStory(SelectedStory?.Path))!;
+
+    private void EditLayers()
+    {
+        try
+        {
+            using var editor = new LayeredEditor(_catalog.ResolveStory(SelectedStory?.Path), _catalog.Root);
+            if (editor.ShowDialog(this) == DialogResult.OK)
+            {
+                _videoPath = null;
+                ReloadStoriesSafely();
+                _status.Text = "Đã lưu story; cần dựng lại timeline";
+                SetControls();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            ShowError(ex);
+        }
+    }
 
     private void ChooseMusic()
     {

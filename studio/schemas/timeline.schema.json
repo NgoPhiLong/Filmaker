@@ -20,7 +20,7 @@
       "properties": {
         "width": { "$ref": "#/$defs/dimension" },
         "height": { "$ref": "#/$defs/dimension" },
-        "fps": { "enum": [24, 25, 30, 50, 60] },
+        "fps": { "enum": [12, 15, 24, 25, 30, 50, 60] },
         "background": { "$ref": "#/$defs/color" }
       }
     },
@@ -223,7 +223,34 @@
               "text": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S" },
               "startMs": { "type": "integer", "minimum": 0 },
               "endMs": { "type": "integer", "minimum": 1 },
-              "styleId": { "$ref": "#/$defs/key" }
+              "styleId": { "$ref": "#/$defs/key" },
+              "placement": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["x", "y"],
+                "properties": {
+                  "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                  "y": { "type": "number", "minimum": 0, "maximum": 1 }
+                }
+              }
+            }
+          }
+        },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["assetId", "startMs", "endMs", "x", "y", "width", "height"],
+            "properties": {
+              "assetId": { "$ref": "#/$defs/key" },
+              "startMs": { "type": "integer", "minimum": 0 },
+              "endMs": { "type": "integer", "minimum": 1 },
+              "x": { "type": "number", "minimum": 0, "maximum": 1 },
+              "y": { "type": "number", "minimum": 0, "maximum": 1 },
+              "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "whiteBackplate": { "type": "boolean" }
             }
           }
         }

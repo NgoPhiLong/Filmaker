@@ -80,20 +80,96 @@ public static class FilterGraphBuilder
     /// length and animated with zoompan (on a 2× canvas to avoid jitter); clips are conformed to the canvas.
     /// Segments are joined with xfade (centred on the cut) or concat, then captions are burned in.
     /// </summary>
-    public static string BuildVideoGraph(Timeline timeline, FramePlan plan, IReadOnlyList<AssetType> visualTypes, string? subtitleFile, string? fontsDirectory)
+    public static string BuildVideoGraph(
+        Timeline timeline, FramePlan plan, IReadOnlyList<AssetType> visualTypes, string? subtitleFile,
+        string? fontsDirectory, IReadOnlyDictionary<string, int>? overlayInputs = null)
     {
         var canvas = timeline.Canvas;
         var f = canvas.Fps;
         var graph = new StringBuilder();
+        var overlaySources = new Dictionary<string, Queue<string>>(StringComparer.Ordinal);
+        var allOverlays = timeline.Scenes.SelectMany(scene => scene.Overlays ?? []).ToList();
+        foreach (var group in allOverlays.GroupBy(overlay => overlay.AssetId, StringComparer.Ordinal))
+        {
+            if (overlayInputs is null || !overlayInputs.TryGetValue(group.Key, out var input))
+            {
+                throw new RenderException($"Không có đầu vào cho lớp '{group.Key}'.");
+            }
+
+            var count = group.Count();
+            if (count == 1)
+            {
+                overlaySources[group.Key] = new Queue<string>([$"{input}:v"]);
+                continue;
+            }
+
+            var labels = Enumerable.Range(0, count).Select(index => $"layer_source_{input}_{index}").ToArray();
+            graph.Append(CultureInfo.InvariantCulture, $"[{input}:v]split={count}");
+            foreach (var label in labels) graph.Append('[').Append(label).Append(']');
+            graph.Append(";\n");
+            overlaySources[group.Key] = new Queue<string>(labels);
+        }
+
         for (var i = 0; i < timeline.Scenes.Count; i++)
         {
             var scene = timeline.Scenes[i];
-            var frames = plan.Scenes[i].SegmentFrames;
+            var frame = plan.Scenes[i];
+            var frames = frame.SegmentFrames;
             graph.Append(CultureInfo.InvariantCulture, $"[{i}:v]");
             graph.Append(visualTypes[i] == AssetType.Video
                 ? ClipChain(canvas, scene.Visual.Fit, frames)
                 : StillChain(canvas, scene.Visual.Fit, scene.Visual.Motion, frames));
-            graph.Append(CultureInfo.InvariantCulture, $"[v{i}];\n");
+            var overlays = scene.Overlays ?? [];
+            if (overlays.Count == 0)
+            {
+                graph.Append(CultureInfo.InvariantCulture, $"[v{i}];\n");
+                continue;
+            }
+
+            var currentScene = $"v{i}_base";
+            graph.Append('[').Append(currentScene).Append("];\n");
+            for (var j = 0; j < overlays.Count; j++)
+            {
+                var overlay = overlays[j];
+                if (overlay.StartMs < 0 || overlay.StartMs >= overlay.EndMs || overlay.EndMs > scene.DurationMs
+                    || !double.IsFinite(overlay.X) || !double.IsFinite(overlay.Y)
+                    || !double.IsFinite(overlay.Width) || !double.IsFinite(overlay.Height)
+                    || overlay.X < 0 || overlay.Y < 0 || overlay.Width <= 0 || overlay.Height <= 0
+                    || overlay.X + overlay.Width > 1.000001 || overlay.Y + overlay.Height > 1.000001)
+                {
+                    throw new RenderException($"Lớp '{overlay.AssetId}' trong scene '{scene.Id}' có thời gian hoặc bố cục không hợp lệ.");
+                }
+
+                static int ToFrame(int ms, int fps) => (int)Math.Round((long)ms * fps / 1000.0, MidpointRounding.AwayFromZero);
+                var start = overlay.StartMs == 0 ? 0 : ToFrame(scene.StartMs + overlay.StartMs, f) - frame.Start + frame.Lead;
+                var end = overlay.EndMs == scene.DurationMs ? frames : ToFrame(scene.StartMs + overlay.EndMs, f) - frame.Start + frame.Lead;
+                if (start >= end)
+                {
+                    throw new RenderException($"Lớp '{overlay.AssetId}' trong scene '{scene.Id}' ngắn hơn một khung hình.");
+                }
+
+                var x = (int)Math.Round(canvas.Width * overlay.X, MidpointRounding.AwayFromZero);
+                var y = (int)Math.Round(canvas.Height * overlay.Y, MidpointRounding.AwayFromZero);
+                var width = Math.Max(1, (int)Math.Round(canvas.Width * overlay.Width, MidpointRounding.AwayFromZero));
+                var height = Math.Max(1, (int)Math.Round(canvas.Height * overlay.Height, MidpointRounding.AwayFromZero));
+                var enabled = $"gte(n,{start})*lt(n,{end})";
+                if (overlay.WhiteBackplate == true)
+                {
+                    var plate = $"v{i}_plate{j}";
+                    graph.Append(CultureInfo.InvariantCulture,
+                        $"[{currentScene}]drawbox=x={x}:y={y}:w={width}:h={height}:color=white:t=fill:enable='{enabled}'[{plate}];\n");
+                    currentScene = plate;
+                }
+
+                var source = overlaySources[overlay.AssetId].Dequeue();
+                var image = $"v{i}_image{j}";
+                var joined = j == overlays.Count - 1 ? $"v{i}" : $"v{i}_layer{j}";
+                graph.Append(CultureInfo.InvariantCulture,
+                    $"[{source}]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,setsar=1,loop=loop={frames - 1}:size=1:start=0,setpts=N/{f}/TB,settb=1/{f}[{image}];\n");
+                graph.Append(CultureInfo.InvariantCulture,
+                    $"[{currentScene}][{image}]overlay=x='{x}+({width}-w)/2':y='{y}+({height}-h)/2':shortest=1:enable='{enabled}':format=auto,format=yuv420p[{joined}];\n");
+                currentScene = joined;
+            }
         }
 
         var current = "v0";

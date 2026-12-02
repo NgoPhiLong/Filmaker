@@ -54,7 +54,8 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
         TimelineVisual? Visual,
         IReadOnlyList<AudioClip> Voice,
         IReadOnlyList<AudioClip> Sfx,
-        IReadOnlyList<Caption> Captions);
+        IReadOnlyList<Caption> Captions,
+        IReadOnlyList<TimelineOverlay>? Overlays);
 
     private sealed class Run(
         TimelineBuilder owner,
@@ -98,6 +99,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     Voice = draft.Voice,
                     Sfx = draft.Sfx,
                     Captions = draft.Captions,
+                    Overlays = draft.Overlays,
                 });
                 cursor += draft.DurationMs;
             }
@@ -129,7 +131,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                 {
                     Width = _brand.Video.Width,
                     Height = _brand.Video.Height,
-                    Fps = _brand.Video.Fps,
+                    Fps = story.Presentation is { } presentation ? presentation.Fps ?? 15 : _brand.Video.Fps,
                     Background = _brand.Video.Background,
                 },
                 DurationMs = totalMs,
@@ -176,7 +178,9 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                 }
             }
 
-            var visual = await ResolveVisualAsync(index, scene, path, plan.DurationMs).ConfigureAwait(false);
+            var visual = story.Presentation is null
+                ? await ResolveVisualAsync(index, scene, path, plan.DurationMs).ConfigureAwait(false)
+                : await ResolveLayeredBackgroundAsync(scene, path, plan.DurationMs).ConfigureAwait(false);
             _sceneAssets.AddRange(voiceAssets);
 
             var voice = voiceRefs.Select(v => new AudioClip
@@ -188,7 +192,10 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
 
             var sfx = await BuildSfxAsync(scene, path, plan.DurationMs).ConfigureAwait(false);
             var captions = BuildCaptions(scene, path, plan);
-            return new SceneDraft(scene, plan.DurationMs, visual, voice, sfx, captions);
+            var overlays = story.Presentation is null
+                ? null
+                : await BuildLayersAsync(scene, path, plan, captions).ConfigureAwait(false);
+            return new SceneDraft(scene, plan.DurationMs, visual, voice, sfx, captions, overlays);
         }
 
         private async Task<(List<TimelineAsset> Assets, List<(int LineIndex, string AssetId)> Refs, int[] Durations, int Recorded)> ResolveVoiceAsync(StoryScene scene, string path)
@@ -360,6 +367,251 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
             CheckImageSize(image, imageInfo.Width.Value, imageInfo.Height.Value, path);
             _sceneAssets.Add(new TimelineAsset { Id = imageId, Type = AssetType.Image, Path = image, Source = new AssetSource { Kind = AssetSourceKind.Manual } });
             return new TimelineVisual { AssetId = imageId, Fit = VisualFit.Cover, Motion = ResolveMotion(index, scene) };
+        }
+
+        private async Task<TimelineVisual?> ResolveLayeredBackgroundAsync(StoryScene scene, string path, int durationMs)
+        {
+            var presentation = scene.Presentation ?? new ScenePresentation();
+            if (presentation.Background is PresentationBackground.Auto or PresentationBackground.Media)
+            {
+                var media = presentation.BackgroundPath
+                    ?? AssetConventions.Find(storyDirectory, AssetConventions.ClipsFolder, scene.Id, AssetConventions.VideoExtensions)
+                    ?? AssetConventions.Find(storyDirectory, AssetConventions.ImagesFolder, scene.Id, AssetConventions.ImageExtensions);
+                if (media is not null)
+                {
+                    if (!AssetConventions.IsSafeRelativePath(media))
+                    {
+                        sink.Error("BUILD_LAYER_PATH", $"{path}/presentation/backgroundPath", "Đường dẫn nền không hợp lệ.");
+                        return null;
+                    }
+
+                    var extension = Path.GetExtension(media);
+                    var isVideo = AssetConventions.VideoExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+                    var isImage = AssetConventions.ImageExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+                    if ((!isVideo && !isImage) || !File.Exists(AssetConventions.ToFullPath(storyDirectory, media)))
+                    {
+                        sink.Error("BUILD_LAYER_BACKGROUND_MISSING", $"{path}/presentation/backgroundPath", $"Không tìm thấy ảnh hoặc clip nền hợp lệ: '{media}'.");
+                        return null;
+                    }
+
+                    var info = await ProbeAsync(media, path, "nền").ConfigureAwait(false);
+                    if (info is null) return null;
+                    if (!info.HasVideo || info.Width is not > 0 || info.Height is not > 0)
+                    {
+                        sink.Error("BUILD_VISUAL_INVALID", path, $"Không đọc được hình nền '{media}'.");
+                        return null;
+                    }
+
+                    if (isVideo && info.DurationMs is { } clipMs && clipMs < durationMs)
+                    {
+                        sink.Warning("BUILD_CLIP_SHORT", path, $"Clip nền '{media}' ngắn hơn scene; khung cuối sẽ được giữ lại.");
+                    }
+
+                    var id = $"background_{scene.Id}";
+                    _sceneAssets.Add(new TimelineAsset { Id = id, Type = isVideo ? AssetType.Video : AssetType.Image, Path = media, Source = new AssetSource { Kind = AssetSourceKind.Manual } });
+                    return new TimelineVisual { AssetId = id, Fit = VisualFit.Contain };
+                }
+
+                if (presentation.Background == PresentationBackground.Media)
+                {
+                    sink.Error("BUILD_LAYER_BACKGROUND_MISSING", $"{path}/presentation/backgroundPath", "Hãy chọn ảnh hoặc clip làm nền.");
+                    return null;
+                }
+            }
+
+            var backgroundScene = presentation.Background == PresentationBackground.Plain
+                ? scene with { BackgroundId = "plain" }
+                : scene;
+            var background = SceneCompositionBuilder.SelectBackground(backgroundScene, _library.Root, sink, path);
+            if (background is null) return null;
+            var backgroundId = $"background_{scene.Id}";
+            if (background.Path is not null)
+            {
+                var relative = CopyLibraryFile(background.Path, $"{AssetConventions.LayeredGeneratedFolder}/backgrounds",
+                    Path.GetFileNameWithoutExtension(background.Path), path);
+                if (relative is null) return null;
+                _sceneAssets.Add(new TimelineAsset { Id = backgroundId, Type = AssetType.Image, Path = relative, Source = new AssetSource { Kind = AssetSourceKind.Library } });
+                return new TimelineVisual { AssetId = backgroundId, Fit = VisualFit.Contain };
+            }
+
+            if (owner.SceneComposer is null)
+            {
+                sink.Error("BUILD_COMPOSER_MISSING", path, "Không có bộ tạo nền đơn giản.");
+                return null;
+            }
+
+            var plain = $"{AssetConventions.LayeredGeneratedFolder}/backgrounds/{scene.Id}.png";
+            try
+            {
+                await owner.SceneComposer.GenerateAsync(
+                    new SceneComposition(_brand.Video.Width, _brand.Video.Height, _brand.Video.Background, null, background.FloorFraction, []),
+                    AssetConventions.ToFullPath(storyDirectory, plain), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                sink.Error("BUILD_COMPOSE_FAILED", path, $"Không tạo được nền cho scene '{scene.Id}': {ex.Message}");
+                return null;
+            }
+
+            _sceneAssets.Add(new TimelineAsset { Id = backgroundId, Type = AssetType.Image, Path = plain, Source = new AssetSource { Kind = AssetSourceKind.Generated } });
+            return new TimelineVisual { AssetId = backgroundId, Fit = VisualFit.Contain };
+        }
+
+        private async Task<IReadOnlyList<TimelineOverlay>> BuildLayersAsync(
+            StoryScene scene, string path, ScenePlan plan, List<Caption> captions)
+        {
+            var presentation = scene.Presentation ?? new ScenePresentation();
+            var overlays = new List<TimelineOverlay>();
+            if (scene.Characters.Count > 1)
+            {
+                sink.Error("BUILD_LAYER_CHARACTERS", $"{path}/characters", "Chế độ nhiều lớp hiện hỗ trợ tối đa một nhân vật Long trong mỗi scene.");
+                return overlays;
+            }
+
+            if (scene.Characters.Count == 1)
+            {
+                var beats = presentation.Beats ?? [];
+                var duplicate = beats.GroupBy(beat => beat.Line).FirstOrDefault(group => group.Count() > 1);
+                if (duplicate is not null)
+                {
+                    sink.Error("BUILD_LAYER_DUPLICATE_BEAT", $"{path}/presentation/beats", $"Câu {duplicate.Key} có nhiều thiết lập tư thế.");
+                    return overlays;
+                }
+
+                var overrides = beats.ToDictionary(beat => beat.Line);
+                var count = Math.Max(1, scene.Dialogue.Count);
+                var starts = new int[count];
+                for (var index = 0; index < count; index++)
+                {
+                    var line = scene.Dialogue.Count == 0 ? 0 : index + 1;
+                    overrides.TryGetValue(line, out var beat);
+                    starts[index] = beat?.StartMs ?? (index == 0 ? 0 : plan.Lines[index].StartMs);
+                    if (starts[index] < 0 || starts[index] >= plan.DurationMs || (index > 0 && starts[index] <= starts[index - 1]))
+                    {
+                        sink.Error("BUILD_LAYER_BEAT_RANGE", $"{path}/presentation/beats",
+                            $"Mốc tư thế câu {line} phải nằm trong scene và sau mốc câu trước (scene dài {plan.DurationMs}ms).");
+                        return overlays;
+                    }
+                }
+
+                for (var index = 0; index < count; index++)
+                {
+                    var line = scene.Dialogue.Count == 0 ? 0 : index + 1;
+                    overrides.TryGetValue(line, out var beat);
+                    if (beat?.Visible == false) continue;
+                    var character = scene.Characters[0] with
+                    {
+                        Pose = beat?.Pose ?? scene.Characters[0].Pose,
+                        Expression = beat?.Expression ?? scene.Characters[0].Expression,
+                        Position = beat?.Position ?? scene.Characters[0].Position,
+                    };
+                    var layer = SceneCompositionBuilder.SelectCharacter(scene.Camera, character, _library.Root, sink, $"{path}/presentation/beats/{line}");
+                    if (layer is null) continue;
+                    var kind = layer.IsFace ? "face" : "pose";
+                    var stem = Path.GetFileNameWithoutExtension(layer.ImagePath);
+                    var assetId = $"layer_{kind}_{stem}";
+                    if (_sceneAssets.All(asset => asset.Id != assetId))
+                    {
+                        var relative = CopyLibraryFile(layer.ImagePath, $"{AssetConventions.LayeredGeneratedFolder}/{kind}", stem, path);
+                        if (relative is null) continue;
+                        _sceneAssets.Add(new TimelineAsset { Id = assetId, Type = AssetType.Image, Path = relative, Source = new AssetSource { Kind = AssetSourceKind.Library } });
+                    }
+
+                    var x = layer.Position switch { StagePosition.Left => 0.05, StagePosition.Right => 0.50, _ => 0.275 };
+                    overlays.Add(new TimelineOverlay
+                    {
+                        AssetId = assetId,
+                        StartMs = starts[index],
+                        EndMs = index + 1 < count ? starts[index + 1] : plan.DurationMs,
+                        X = x,
+                        Y = 0.39,
+                        Width = 0.45,
+                        Height = layer.IsFace ? 0.18 : 0.22,
+                        WhiteBackplate = story.Presentation?.WhiteBackplate ?? true,
+                    });
+                }
+            }
+
+            var elements = presentation.Elements ?? [];
+            for (var index = 0; index < elements.Count; index++)
+            {
+                var element = elements[index];
+                var elementPath = $"{path}/presentation/elements/{index}";
+                if (element.Line is { } line && (line < 1 || line > plan.Lines.Count))
+                {
+                    sink.Error("BUILD_LAYER_LINE", $"{elementPath}/line", "Lớp bổ sung tham chiếu câu thoại không tồn tại.");
+                    continue;
+                }
+
+                var defaultStart = element.Line is { } lineStart ? plan.Lines[lineStart - 1].StartMs : 0;
+                var defaultEnd = element.Line is { } lineEnd && lineEnd < plan.Lines.Count
+                    ? plan.Lines[lineEnd].StartMs
+                    : plan.DurationMs;
+                var start = element.StartMs ?? defaultStart;
+                var end = element.EndMs ?? defaultEnd;
+                if (start < 0 || start >= end || end > plan.DurationMs)
+                {
+                    sink.Error("BUILD_LAYER_RANGE", elementPath, $"Thời gian lớp {start}–{end}ms không nằm trong scene ({plan.DurationMs}ms).");
+                    continue;
+                }
+
+                if (element.Text is { } text)
+                {
+                    var styleId = _brand.Defaults.OnScreenTextStyle;
+                    if (!_brand.CaptionStyles.TryGetValue(styleId, out var titleStyle))
+                    {
+                        sink.Error("BUILD_LAYER_TEXT_STYLE", elementPath, "Không tìm thấy kiểu chữ tiêu đề trong brand.");
+                        continue;
+                    }
+
+                    var layout = CaptionSplitter.Layout(text, titleStyle.MaxCharsPerLine);
+                    if (CaptionSplitter.LineCount(layout) > titleStyle.MaxLines)
+                    {
+                        sink.Warning("BUILD_TEXT_TOO_LONG", elementPath, $"Chữ trên lớp cần {CaptionSplitter.LineCount(layout)} dòng (tối đa {titleStyle.MaxLines}).");
+                    }
+
+                    captions.Add(new Caption
+                    {
+                        Text = layout,
+                        StartMs = start,
+                        EndMs = end,
+                        StyleId = styleId,
+                        Placement = new CaptionPlacement { X = element.X + element.Width / 2, Y = element.Y + element.Height / 2 },
+                    });
+                }
+                else if (element.Image is { } image)
+                {
+                    if (!AssetConventions.IsSafeRelativePath(image)
+                        || !AssetConventions.ImageExtensions.Contains(Path.GetExtension(image), StringComparer.OrdinalIgnoreCase)
+                        || !File.Exists(AssetConventions.ToFullPath(storyDirectory, image)))
+                    {
+                        sink.Error("BUILD_LAYER_IMAGE_MISSING", $"{elementPath}/image", $"Không tìm thấy ảnh lớp hợp lệ: '{image}'.");
+                        continue;
+                    }
+
+                    var info = await ProbeAsync(image, elementPath, "ảnh lớp").ConfigureAwait(false);
+                    if (info is null) continue;
+                    if (!info.HasVideo || info.Width is not > 0 || info.Height is not > 0)
+                    {
+                        sink.Error("BUILD_VISUAL_INVALID", elementPath, $"Không đọc được ảnh lớp '{image}'.");
+                        continue;
+                    }
+
+                    var id = $"layer_element_{scene.Id}_{index}";
+                    _sceneAssets.Add(new TimelineAsset { Id = id, Type = AssetType.Image, Path = image, Source = new AssetSource { Kind = AssetSourceKind.Manual } });
+                    overlays.Add(new TimelineOverlay
+                    {
+                        AssetId = id, StartMs = start, EndMs = end,
+                        X = element.X, Y = element.Y, Width = element.Width, Height = element.Height,
+                    });
+                }
+                else
+                {
+                    sink.Error("BUILD_LAYER_ELEMENT_TYPE", elementPath, "Lớp bổ sung cần chữ hoặc ảnh.");
+                }
+            }
+
+            return overlays;
         }
 
         private void CheckImageSize(string image, int width, int height, string path)

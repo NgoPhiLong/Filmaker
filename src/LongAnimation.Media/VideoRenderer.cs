@@ -88,6 +88,7 @@ public sealed class VideoRenderer(FfmpegTools tools)
         var baseDirectory = Path.GetDirectoryName(Path.GetFullPath(timelinePath))!;
         var plan = FilterGraphBuilder.PlanFrames(timeline);
         var visuals = ResolveVisuals(timeline, baseDirectory);
+        var overlays = ResolveOverlays(timeline, baseDirectory, visuals.Count);
         var audioInputs = ResolveAudio(timeline, baseDirectory);
         var fonts = timeline.Assets.Where(a => a.Type == AssetType.Font).Select(a => ResolveFile(baseDirectory, a)).ToList();
         var hasCaptions = timeline.Scenes.Any(s => s.Captions.Count > 0);
@@ -149,17 +150,20 @@ public sealed class VideoRenderer(FfmpegTools tools)
                     plan,
                     visuals.Select(v => v.Type).ToList(),
                     hasCaptions ? SubtitleFileName : null,
-                    hasCaptions ? FontsDirectoryName : null)
-                + ";\n" + FilterGraphBuilder.BuildFinalAudio(visuals.Count, plan.TotalSeconds, loudnessPlan);
+                    hasCaptions ? FontsDirectoryName : null,
+                    overlays.ToDictionary(item => item.Id, item => item.InputIndex, StringComparer.Ordinal))
+                + ";\n" + FilterGraphBuilder.BuildFinalAudio(visuals.Count + overlays.Count, plan.TotalSeconds, loudnessPlan);
             await File.WriteAllTextAsync(Path.Combine(work, VideoGraphFileName), graph, Utf8NoBom, cancellationToken).ConfigureAwait(false);
 
             var fps = timeline.Canvas.Fps;
             var arguments = new List<string>(Quiet) { "-nostats", "-progress", "pipe:1" };
+            if (overlays.Count > 0) arguments.AddRange(["-filter_complex_threads", "1"]);
             foreach (var (path, _) in visuals)
             {
                 arguments.AddRange(["-i", path]);
             }
 
+            foreach (var overlay in overlays) arguments.AddRange(["-i", overlay.Path]);
             arguments.AddRange(["-i", MixFileName, "-/filter_complex", VideoGraphFileName,
                 "-map", $"[{FilterGraphBuilder.VideoOutput}]", "-map", $"[{FilterGraphBuilder.AudioOutput}]",
                 "-c:v", "libx264", "-preset", options.Preset, "-crf", Invariant(options.Crf), "-pix_fmt", "yuv420p",
@@ -347,6 +351,31 @@ public sealed class VideoRenderer(FfmpegTools tools)
         }
 
         return visuals;
+    }
+
+    private sealed record OverlayInput(string Id, string Path, int InputIndex);
+
+    private static List<OverlayInput> ResolveOverlays(Timeline timeline, string baseDirectory, int firstInput)
+    {
+        var inputs = new List<OverlayInput>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var scene in timeline.Scenes)
+        {
+            foreach (var overlay in scene.Overlays ?? [])
+            {
+                if (!seen.Add(overlay.AssetId)) continue;
+                var asset = timeline.FindAsset(overlay.AssetId)
+                    ?? throw new RenderException($"Scene '{scene.Id}': không có asset lớp '{overlay.AssetId}'.");
+                if (asset.Type != AssetType.Image)
+                {
+                    throw new RenderException($"Scene '{scene.Id}': asset lớp '{asset.Id}' không phải ảnh.");
+                }
+
+                inputs.Add(new OverlayInput(asset.Id, ResolveFile(baseDirectory, asset), firstInput + inputs.Count));
+            }
+        }
+
+        return inputs;
     }
 
     private static List<AudioInput> ResolveAudio(Timeline timeline, string baseDirectory)
