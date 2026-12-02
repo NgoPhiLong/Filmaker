@@ -1,0 +1,134 @@
+{
+  "$schema": "../../schemas/character.schema.json",
+  "schemaVersion": 1,
+  "id": "long",
+  "name": "Long",
+  "status": "draft",
+  "summary": "Chàng nhân viên văn phòng khoảng 27 tuổi, lạc quan nhưng hay \"sốc nhẹ\" trước những chuyện đời thường; là nhân vật dẫn chuyện chính của kênh.",
+  "appearance": {
+    "gender": "male",
+    "ageRange": "25-30",
+    "bodyType": "simple stick-like limbs and small body",
+    "proportions": "large round head, short body, thin arms and legs, simple hand-drawn cartoon",
+    "hair": "three short black strokes on top of the head",
+    "face": "round white face with black dot eyes and simple expressive mouth",
+    "skinTone": "white",
+    "outfit": {
+      "top": "plain yellow sleeveless shirt, no logo, no text",
+      "bottom": "teal shorts",
+      "shoes": "simple black line feet",
+      "accessories": ["smartphone, only when the scene needs it"]
+    },
+    "palette": {
+      "hair": "#1E1E1E",
+      "skin": "#FFFFFF",
+      "shirt": "#FFE13D",
+      "trousers": "#209DA8",
+      "shoes": "#000000",
+      "outline": "#1E1E1E"
+    },
+    "distinctiveFeatures": [
+      "three black hair strokes on top of the head",
+      "large round white face with black dot eyes",
+      "yellow sleeveless shirt and teal shorts"
+    ]
+  },
+  "personality": {
+    "traits": ["lạc quan", "hay tự trào", "phản ứng hơi lố", "tốt bụng"],
+    "speechStyle": "Câu ngắn, giọng miền Nam thân thiện, hay mở đầu bằng \"Ủa...\" khi bất ngờ.",
+    "humor": "Hài quan sát đời thường, tự giễu bản thân, không châm chọc người khác.",
+    "catchphrases": ["Ủa...", "Thôi xong!", "Hợp lý ghê ha."],
+    "avoid": [
+      "chửi thề",
+      "nội dung phân biệt, xúc phạm",
+      "lời khuyên tài chính/y tế mang tính chuyên môn"
+    ]
+  },
+  "voice": {
+    "language": "vi-VN",
+    "gender": "male",
+    "age": "late 20s",
+    "accent": "southern Vietnamese (Saigon)",
+    "description": "Warm, bright, slightly fast; playful rising intonation on surprised lines.",
+    "defaultSpeed": 1.05
+  },
+  "expressions": [
+    { "id": "normal", "label": "Bình thường", "promptHint": "relaxed neutral expression, slight smile" },
+    { "id": "happy", "label": "Vui", "promptHint": "big happy open-mouth smile" },
+    { "id": "excited", "label": "Hào hứng", "promptHint": "excited face with a wide grin" },
+    { "id": "shocked", "label": "Sốc", "promptHint": "wide eyes and mouth dropped open" },
+    { "id": "confused", "label": "Bối rối", "promptHint": "confused expression" },
+    { "id": "sad", "label": "Buồn", "promptHint": "sad face and small frown" },
+    { "id": "angry", "label": "Bực", "promptHint": "annoyed expression" },
+    { "id": "smirk", "label": "Cười trừ", "promptHint": "sheepish smirk" },
+    { "id": "determined", "label": "Quyết tâm", "promptHint": "determined face and confident small smile" },
+    { "id": "laughing", "label": "Cười lớn", "promptHint": "laughing loudly" },
+    { "id": "mischievous", "label": "Cười tinh nghịch", "promptHint": "mischievous smile" },
+    { "id": "confident", "label": "Tự tin", "promptHint": "confident expression" },
+    { "id": "winking", "label": "Nháy mắt", "promptHint": "winking" },
+    { "id": "panicked", "label": "Hoảng hốt", "promptHint": "panicked expression" },
+    { "id": "furious", "label": "Giận dữ", "promptHint": "furious expression" },
+    { "id": "crying", "label": "Khóc ròng", "promptHint": "crying" },
+    { "id": "helpless", "label": "Bất lực", "promptHint": "helpless expression" },
+    { "id": "bored", "label": "Chán", "promptHint": "bored expression" },
+    { "id": "shy", "label": "Ngại ngùng", "promptHint": "shy and blushing" },
+    { "id": "love", "label": "Yêu thích", "promptHint": "heart eyes" },
+    { "id": "thinking", "label": "Suy nghĩ", "promptHint": "thinking expression" },
+    { "id": "sleepy", "label": "Buồn ngủ", "promptHint": "sleepy expression" },
+    { "id": "smug", "label": "Tự mãn", "promptHint": "smug expression" },
+    { "id": "scared", "label": "Sợ hãi", "promptHint": "scared expression" },
+    { "id": "dizzy", "label": "Choáng váng", "promptHint": "dizzy expression" },
+    { "id": "jealous", "label": "Ghen tị", "promptHint": "jealous expression" },
+    { "id": "embarrassed", "label": "Xấu hổ", "promptHint": "embarrassed expression" }
+  ],
+  "poses": [
+    { "id": "standing", "label": "Đứng", "promptHint": "standing, arms relaxed" },
+    { "id": "waving", "label": "Vẫy tay", "promptHint": "waving one hand at the viewer" },
+    { "id": "pointing", "label": "Chỉ tay", "promptHint": "pointing toward the viewer with one finger" },
+    { "id": "holding_phone", "label": "Cầm điện thoại", "promptHint": "holding a smartphone in one hand, looking at the screen" },
+    { "id": "holding_paper", "label": "Cầm tờ giấy", "promptHint": "holding a very long paper receipt with both hands" },
+    { "id": "holding_cup", "label": "Cầm ly nước", "promptHint": "holding a plastic cup of iced drink with a straw" },
+    { "id": "sitting_at_desk", "label": "Ngồi bàn làm việc", "promptHint": "sitting at an office desk with a laptop" },
+    { "id": "lying_on_bed", "label": "Nằm trên giường", "promptHint": "lying on a bed, holding a phone above the face" },
+    { "id": "thinking", "label": "Suy nghĩ", "promptHint": "hand on chin, thinking" },
+    { "id": "shrugging", "label": "Nhún vai", "promptHint": "shrugging with both palms up" },
+    { "id": "facepalm", "label": "Ôm mặt", "promptHint": "facepalm, one hand covering the face" },
+    { "id": "thumbs_up", "label": "Giơ ngón cái", "promptHint": "giving a thumbs up" },
+    { "id": "idea", "label": "Chỉ ý tưởng", "promptHint": "raising one finger with an idea" },
+    { "id": "holding_head", "label": "Ôm đầu", "promptHint": "holding the head" },
+    { "id": "arms_crossed", "label": "Khoanh tay", "promptHint": "arms crossed" },
+    { "id": "hands_on_hips", "label": "Chống nạnh", "promptHint": "hands on hips" },
+    { "id": "clapping", "label": "Vỗ tay", "promptHint": "clapping" },
+    { "id": "celebrating", "label": "Ăn mừng", "promptHint": "jumping in celebration" },
+    { "id": "bowing", "label": "Cúi chào", "promptHint": "bowing" },
+    { "id": "nodding", "label": "Gật đầu", "promptHint": "nodding" },
+    { "id": "shaking_head", "label": "Lắc đầu", "promptHint": "shaking head" },
+    { "id": "pointing_up", "label": "Chỉ lên trên", "promptHint": "pointing upward" },
+    { "id": "walking", "label": "Đi bộ", "promptHint": "walking" },
+    { "id": "running", "label": "Chạy nhanh", "promptHint": "running" },
+    { "id": "jumping", "label": "Nhảy", "promptHint": "jumping" },
+    { "id": "fallen", "label": "Ngã sấp", "promptHint": "falling face down" },
+    { "id": "kneeling_crying", "label": "Quỳ khóc", "promptHint": "kneeling and crying" },
+    { "id": "rolling_laughing", "label": "Cười lăn", "promptHint": "rolling with laughter" },
+    { "id": "stomping", "label": "Giậm chân", "promptHint": "stomping angrily" },
+    { "id": "trembling", "label": "Run rẩy", "promptHint": "trembling in fear" },
+    { "id": "eating_noodles", "label": "Ăn mì", "promptHint": "eating noodles" },
+    { "id": "sleeping", "label": "Nằm ngủ", "promptHint": "lying asleep" },
+    { "id": "helpless_flying", "label": "Bay bất lực", "promptHint": "floating helplessly" }
+  ],
+  "imagePrompt": {
+    "identity": "Long, a simple hand-drawn 2D cartoon character with a large round white head, three short black hair strokes, black dot eyes, thin stick-like arms and legs, a yellow sleeveless shirt and teal shorts",
+    "style": "hand-drawn bold black outlines, simple flat colors, same character design in every image",
+    "negative": "realistic photo, 3D render, detailed anatomy, logo or text on clothing, glasses, beard, different outfit"
+  },
+  "referenceImages": [
+    { "path": "reference/front.png", "view": "front", "description": "Hình nhân vật vẫy tay từ AnimationTemplate.pptx." }
+  ],
+  "consistencyRules": [
+    "Luôn mặc áo vàng không tay và quần short xanh ngọc.",
+    "Luôn có ba nét tóc đen trên đỉnh đầu.",
+    "Đầu tròn lớn màu trắng, mắt chấm đen, tay chân nét đơn giản.",
+    "Không có chữ hoặc logo trên áo.",
+    "Khi đã có ảnh tham chiếu được duyệt, mọi ảnh mới phải dùng ảnh đó làm reference."
+  ]
+}

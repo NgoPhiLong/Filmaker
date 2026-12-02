@@ -1,0 +1,225 @@
+{
+  "$schema": "../../schemas/story.schema.json",
+  "schemaVersion": 1,
+  "id": "luong-di-dau-mat-roi",
+  "title": "Lương đi đâu mất rồi?",
+  "language": "vi-VN",
+  "topic": "Tiêu tiền vèo vèo ngay sau ngày nhận lương",
+  "brief": {
+    "concept": "Long mới nhận lương hôm qua mà hôm nay tài khoản đã gần trống; video tua lại một ngày tiêu tiền rất \"hợp lý\" của Long.",
+    "targetAudience": "Dân văn phòng và sinh viên 18-30 tuổi",
+    "tone": "Hài hước, tự giễu, gần gũi",
+    "hook": "Ủa... lương mới về hôm qua mà?",
+    "emotionalArc": "Hoảng hốt → quyết tâm tiết kiệm → hào hứng tiêu tiền → sốc khi xem số dư → tự giễu",
+    "callToAction": "Bình luận lương của bạn trụ được mấy ngày và theo dõi Long"
+  },
+  "format": {
+    "aspectRatio": "9:16",
+    "targetDurationSec": 40
+  },
+  "cast": ["long"],
+  "notes": "Story mẫu. Chưa có ảnh thì chạy với --placeholders; ảnh thật đặt ở assets/images/{sceneId}.png, giọng ở assets/voice/{sceneId}-{n}.wav.",
+  "scenes": [
+    {
+      "id": "s01",
+      "beat": "hook",
+      "estimatedDurationSec": 2.4,
+      "location": "Long's small bedroom, early morning",
+      "backgroundId": "bedroom",
+      "camera": "close_up",
+      "action": "Long lies on his bed holding his smartphone above his face and stares at the glowing screen in total disbelief, morning light through the window.",
+      "characters": [
+        { "characterId": "long", "expression": "shocked", "pose": "lying_on_bed", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "long", "text": "Ủa... lương mới về hôm qua mà?", "delivery": "Hoảng hốt, lên giọng ở cuối câu" }
+      ],
+      "onScreenText": "Lương đâu rồi?",
+      "motion": "punch_in",
+      "sfx": [{ "id": "pop", "atSec": 0.1 }]
+    },
+    {
+      "id": "s02",
+      "beat": "setup",
+      "estimatedDurationSec": 4.3,
+      "location": "Open-plan office at 9 a.m. the day before",
+      "backgroundId": "workspace",
+      "camera": "medium_shot",
+      "action": "Flashback: Long sits at his office desk with a laptop, holding up his phone with a happy notification icon on the screen, the other fist raised with determination.",
+      "characters": [
+        { "characterId": "long", "expression": "determined", "pose": "sitting_at_desk", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "narrator", "text": "Hôm qua, chín giờ sáng, lương về." },
+        { "speaker": "long", "text": "Tháng này nhất định phải tiết kiệm!", "delivery": "Hùng hồn, đầy tự tin" }
+      ],
+      "onScreenText": "Hôm qua...",
+      "motion": "slow_zoom_in",
+      "transitionIn": "fade_black",
+      "sfx": [{ "id": "ding", "atSec": 1.7 }]
+    },
+    {
+      "id": "s03",
+      "beat": "development",
+      "estimatedDurationSec": 4.0,
+      "location": "Bubble tea shop near the office",
+      "backgroundId": "cafe",
+      "camera": "medium_close_up",
+      "action": "Long happily holds a huge plastic cup of bubble milk tea with a straw in front of a colorful milk tea shop counter.",
+      "characters": [
+        { "characterId": "long", "expression": "happy", "pose": "holding_cup", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "long", "text": "Một ly trà sữa thưởng bản thân thôi mà." },
+        { "speaker": "long", "text": "Size lớn, full topping nha!", "delivery": "Hớn hở" }
+      ],
+      "onScreenText": "10:00 trà sữa",
+      "motion": "pan_right",
+      "transitionIn": "whip_left",
+      "sfx": [{ "id": "whoosh", "atSec": 0 }]
+    },
+    {
+      "id": "s04",
+      "beat": "development",
+      "estimatedDurationSec": 4.0,
+      "location": "Office desk during lunch break",
+      "backgroundId": "workspace",
+      "camera": "close_up",
+      "action": "Long excitedly taps a shopping app on his smartphone while a tall stack of delivery boxes towers on the desk beside him.",
+      "characters": [
+        { "characterId": "long", "expression": "excited", "pose": "holding_phone", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "long", "text": "Sale có một ngày, không mua là lỗ!", "delivery": "Nói nhanh, phấn khích" },
+        { "speaker": "narrator", "text": "Giỏ hàng: mười hai món." }
+      ],
+      "onScreenText": "12:00 săn sale",
+      "motion": "slow_zoom_in",
+      "transitionIn": "whip_left",
+      "sfx": [
+        { "id": "whoosh", "atSec": 0 },
+        { "id": "pop", "atSec": 2.4, "gainDb": -3 },
+        { "id": "pop", "atSec": 2.7, "gainDb": -3 },
+        { "id": "pop", "atSec": 3.0, "gainDb": -3 }
+      ]
+    },
+    {
+      "id": "s05",
+      "beat": "development",
+      "estimatedDurationSec": 2.3,
+      "location": "Busy Vietnamese street-food eatery at night",
+      "backgroundId": "street",
+      "camera": "medium_wide",
+      "action": "Long stands beside a crowded street-food table full of dishes and waves generously at a group of cheering friends in the background.",
+      "characters": [
+        { "characterId": "long", "expression": "happy", "pose": "waving", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "long", "text": "Bữa nay tui bao, khỏi khách sáo!", "delivery": "Hào sảng" }
+      ],
+      "onScreenText": "19:00 đi ăn",
+      "motion": "pan_left",
+      "transitionIn": "whip_left",
+      "sfx": [{ "id": "whoosh", "atSec": 0 }]
+    },
+    {
+      "id": "s06",
+      "beat": "development",
+      "estimatedDurationSec": 3.5,
+      "location": "Street-food eatery at night, paying the bill",
+      "backgroundId": "street",
+      "camera": "medium_shot",
+      "action": "Long holds an absurdly long paper bill with both hands; the receipt unrolls all the way down to the floor.",
+      "characters": [
+        { "characterId": "long", "expression": "shocked", "pose": "holding_paper", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "narrator", "text": "Và hóa đơn thì dài như sớ." },
+        { "speaker": "long", "text": "Ủa, sao dài vậy?", "delivery": "Lắp bắp" }
+      ],
+      "motion": "slow_zoom_out",
+      "sfx": [{ "id": "pop", "atSec": 0.2 }]
+    },
+    {
+      "id": "s07",
+      "beat": "development",
+      "estimatedDurationSec": 4.3,
+      "location": "Office desk with three red wedding invitations",
+      "backgroundId": "workspace",
+      "camera": "medium_close_up",
+      "action": "Long stares in confusion at three red wedding invitation cards fanned out on his desk, hand on his chin.",
+      "characters": [
+        { "characterId": "long", "expression": "confused", "pose": "thinking", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "narrator", "text": "Chưa kể, tuần này có ba đám cưới." },
+        { "speaker": "long", "text": "Cưới gì mà cưới dữ vậy trời!", "delivery": "Than trời" }
+      ],
+      "onScreenText": "+3 thiệp cưới",
+      "motion": "pan_right",
+      "transitionIn": "quick_fade",
+      "sfx": [
+        { "id": "pop", "atSec": 0.4 },
+        { "id": "pop", "atSec": 0.7 },
+        { "id": "pop", "atSec": 1.0 }
+      ]
+    },
+    {
+      "id": "s08",
+      "beat": "punchline",
+      "estimatedDurationSec": 6.1,
+      "location": "Long's small bedroom, back to the present morning",
+      "backgroundId": "bedroom",
+      "camera": "close_up",
+      "action": "Back in bed, Long looks at the glowing screen of his phone in despair, a tiny cartoon tear running down his cheek.",
+      "characters": [
+        { "characterId": "long", "expression": "sad", "pose": "lying_on_bed", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "narrator", "text": "Và bây giờ, số dư còn lại là..." },
+        { "speaker": "long", "text": "Ba trăm hai mươi nghìn.", "caption": "320.000 đồng.", "delivery": "Thều thào, gần như khóc", "pauseAfterSec": 2.2 }
+      ],
+      "onScreenText": "Hiện tại",
+      "motion": "shake",
+      "transitionIn": "fade_black",
+      "sfx": [{ "id": "sad_trombone", "atSec": 3.6 }],
+      "notes": "Giữ khoảng lặng sau câu thoại cho tiếng kèn buồn; nếu giọng thật dài hơn thì dời atSec của sad_trombone."
+    },
+    {
+      "id": "s09",
+      "beat": "punchline",
+      "estimatedDurationSec": 3.5,
+      "location": "Long's small bedroom",
+      "backgroundId": "bedroom",
+      "camera": "medium_shot",
+      "action": "Long sits on the edge of his bed, shrugging with both palms up and a sheepish smirk, an empty wallet lying open beside him.",
+      "characters": [
+        { "characterId": "long", "expression": "smirk", "pose": "shrugging", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "long", "text": "Lương về như người yêu cũ: đến nhanh, đi còn nhanh hơn.", "delivery": "Tự giễu, chậm rãi" }
+      ],
+      "motion": "slow_zoom_in",
+      "transitionIn": "quick_fade"
+    },
+    {
+      "id": "s10",
+      "beat": "cta",
+      "estimatedDurationSec": 3.7,
+      "location": "Plain cream studio background",
+      "backgroundId": "plain",
+      "camera": "medium_shot",
+      "action": "Long stands against a plain cream background, smiling and pointing straight at the viewer.",
+      "characters": [
+        { "characterId": "long", "expression": "happy", "pose": "pointing", "position": "center" }
+      ],
+      "dialogue": [
+        { "speaker": "long", "text": "Lương của bạn trụ được mấy ngày? Bình luận cho Long biết nha!", "delivery": "Thân thiện, rủ rê" }
+      ],
+      "onScreenText": "Theo dõi Long!",
+      "motion": "punch_in",
+      "transitionIn": "flash",
+      "sfx": [{ "id": "pop", "atSec": 0.1 }]
+    }
+  ]
+}

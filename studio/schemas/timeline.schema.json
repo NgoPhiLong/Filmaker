@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://long-animation.local/schemas/timeline.schema.json",
+  "title": "Timeline",
+  "description": "Self-contained, render-ready edit decision list. All times are integer milliseconds; scene-internal times are relative to the scene start. Asset paths are relative to the folder that contains timeline.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "title", "canvas", "durationMs", "assets", "captionStyles", "scenes", "music", "audio"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/slug" },
+    "title": { "$ref": "#/$defs/text" },
+    "storyId": { "$ref": "#/$defs/slug" },
+    "generator": { "$ref": "#/$defs/text" },
+    "canvas": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "fps", "background"],
+      "properties": {
+        "width": { "$ref": "#/$defs/dimension" },
+        "height": { "$ref": "#/$defs/dimension" },
+        "fps": { "enum": [24, 25, 30, 50, 60] },
+        "background": { "$ref": "#/$defs/color" }
+      }
+    },
+    "durationMs": { "type": "integer", "minimum": 100, "maximum": 600000 },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "path"],
+        "properties": {
+          "id": { "$ref": "#/$defs/key" },
+          "type": { "enum": ["image", "video", "audio", "font"] },
+          "path": { "$ref": "#/$defs/relativePath" },
+          "durationMs": { "type": "integer", "minimum": 1 },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind"],
+            "properties": {
+              "kind": { "enum": ["manual", "generated", "placeholder", "library", "recorded", "tts"] },
+              "provider": { "$ref": "#/$defs/text" },
+              "model": { "$ref": "#/$defs/text" },
+              "prompt": { "$ref": "#/$defs/text" },
+              "license": { "$ref": "#/$defs/text" },
+              "notes": { "$ref": "#/$defs/text" }
+            }
+          }
+        }
+      }
+    },
+    "captionStyles": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/captionStyle" }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": { "$ref": "#/$defs/scene" }
+    },
+    "music": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["assetId", "startMs", "endMs", "gainDb", "fadeInMs", "fadeOutMs", "loop"],
+        "properties": {
+          "assetId": { "$ref": "#/$defs/key" },
+          "startMs": { "type": "integer", "minimum": 0 },
+          "endMs": { "type": "integer", "minimum": 1 },
+          "gainDb": { "$ref": "#/$defs/gainDb" },
+          "fadeInMs": { "type": "integer", "minimum": 0 },
+          "fadeOutMs": { "type": "integer", "minimum": 0 },
+          "loop": { "type": "boolean" }
+        }
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["targetLufs", "truePeakDb", "duckMusicUnderVoice"],
+      "properties": {
+        "targetLufs": { "type": "number", "minimum": -36, "maximum": -6 },
+        "truePeakDb": { "type": "number", "minimum": -9, "maximum": 0 },
+        "duckMusicUnderVoice": { "type": "boolean" },
+        "normalize": { "type": "boolean", "description": "Two-pass loudness normalisation (default true)." }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 4000, "pattern": "\\S" },
+    "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "key": { "type": "string", "maxLength": 64, "pattern": "^[a-z][a-z0-9_]*$" },
+    "sceneId": { "type": "string", "maxLength": 32, "pattern": "^[a-z][a-z0-9_]*$" },
+    "color": { "type": "string", "pattern": "^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$" },
+    "dimension": { "type": "integer", "minimum": 240, "maximum": 4320, "multipleOf": 2 },
+    "gainDb": { "type": "number", "minimum": -60, "maximum": 20 },
+    "relativePath": {
+      "type": "string",
+      "maxLength": 260,
+      "pattern": "^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+    },
+    "captionStyle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fontFamily", "sizePx", "color", "outlineColor", "outlinePx", "shadowPx", "position", "marginV", "marginL", "marginR", "uppercase"],
+      "properties": {
+        "fontFamily": { "$ref": "#/$defs/text" },
+        "fontAssetId": { "$ref": "#/$defs/key" },
+        "sizePx": { "type": "integer", "minimum": 12, "maximum": 400 },
+        "color": { "$ref": "#/$defs/color" },
+        "outlineColor": { "$ref": "#/$defs/color" },
+        "outlinePx": { "type": "number", "minimum": 0, "maximum": 30 },
+        "shadowPx": { "type": "number", "minimum": 0, "maximum": 30 },
+        "shadowColor": { "$ref": "#/$defs/color" },
+        "backgroundColor": { "$ref": "#/$defs/color" },
+        "position": { "enum": ["bottom", "center", "top"] },
+        "marginV": { "type": "integer", "minimum": 0, "maximum": 4000 },
+        "marginL": { "type": "integer", "minimum": 0, "maximum": 4000 },
+        "marginR": { "type": "integer", "minimum": 0, "maximum": 4000 },
+        "uppercase": { "type": "boolean" }
+      }
+    },
+    "motionFrame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scale", "x", "y"],
+      "properties": {
+        "scale": { "type": "number", "minimum": 1, "maximum": 4 },
+        "x": { "type": "number", "minimum": 0, "maximum": 1 },
+        "y": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "motion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "easing"],
+      "properties": {
+        "from": { "$ref": "#/$defs/motionFrame" },
+        "to": { "$ref": "#/$defs/motionFrame" },
+        "easing": { "enum": ["linear", "ease_in", "ease_out", "ease_in_out"] },
+        "shake": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["amplitude", "frequencyHz"],
+          "properties": {
+            "amplitude": { "type": "number", "minimum": 0, "maximum": 0.05 },
+            "frequencyHz": { "type": "number", "minimum": 0.1, "maximum": 30 },
+            "decay": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "audioClip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assetId", "startMs"],
+      "properties": {
+        "assetId": { "$ref": "#/$defs/key" },
+        "startMs": { "type": "integer", "minimum": 0 },
+        "gainDb": { "$ref": "#/$defs/gainDb" }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "startMs", "durationMs", "visual", "voice", "sfx", "captions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/sceneId" },
+        "startMs": { "type": "integer", "minimum": 0 },
+        "durationMs": { "type": "integer", "minimum": 100, "maximum": 120000 },
+        "transitionIn": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "durationMs"],
+          "description": "Centred on the cut: half of the transition happens before startMs, half after.",
+          "properties": {
+            "type": {
+              "enum": [
+                "fade",
+                "dissolve",
+                "fade_black",
+                "fade_white",
+                "slide_left",
+                "slide_right",
+                "slide_up",
+                "slide_down",
+                "wipe_left",
+                "wipe_right",
+                "smooth_left",
+                "smooth_right",
+                "zoom_in",
+                "circle_open"
+              ]
+            },
+            "durationMs": { "type": "integer", "minimum": 1, "maximum": 3000 }
+          }
+        },
+        "visual": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["assetId", "fit"],
+          "properties": {
+            "assetId": { "$ref": "#/$defs/key" },
+            "fit": { "enum": ["cover", "contain"] },
+            "motion": { "$ref": "#/$defs/motion" }
+          }
+        },
+        "voice": { "type": "array", "items": { "$ref": "#/$defs/audioClip" } },
+        "sfx": { "type": "array", "items": { "$ref": "#/$defs/audioClip" } },
+        "captions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "startMs", "endMs", "styleId"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S" },
+              "startMs": { "type": "integer", "minimum": 0 },
+              "endMs": { "type": "integer", "minimum": 1 },
+              "styleId": { "$ref": "#/$defs/key" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "$schema": "../schemas/brand.schema.json",
+  "schemaVersion": 1,
+  "id": "long-animation",
+  "name": "Long Animation",
+  "video": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "minDurationSec": 30,
+    "maxDurationSec": 90,
+    "background": "#FFF8E7",
+    "safeArea": { "top": 160, "bottom": 480, "left": 64, "right": 160 }
+  },
+  "palette": {
+    "cream": "#FFF8E7",
+    "ink": "#1E1E1E",
+    "orange": "#FF8A3D",
+    "teal": "#2EC4B6",
+    "yellow": "#FFD23F",
+    "red": "#E63946",
+    "navy": "#2F3E5C"
+  },
+  "fonts": [
+    {
+      "id": "caption",
+      "family": "Be Vietnam Pro ExtraBold",
+      "file": "fonts/BeVietnamPro-ExtraBold.ttf",
+      "license": "SIL Open Font License 1.1 (fonts/OFL.txt)"
+    },
+    {
+      "id": "title",
+      "family": "Be Vietnam Pro Black",
+      "file": "fonts/BeVietnamPro-Black.ttf",
+      "license": "SIL Open Font License 1.1 (fonts/OFL.txt)"
+    },
+    {
+      "id": "body",
+      "family": "Be Vietnam Pro SemiBold",
+      "file": "fonts/BeVietnamPro-SemiBold.ttf",
+      "license": "SIL Open Font License 1.1 (fonts/OFL.txt)"
+    }
+  ],
+  "captionStyles": {
+    "main": {
+      "fontId": "caption",
+      "sizePx": 72,
+      "color": "#FFFFFF",
+      "outlineColor": "#1E1E1E",
+      "outlinePx": 7,
+      "shadowPx": 3,
+      "shadowColor": "#00000080",
+      "position": "bottom",
+      "marginV": 560,
+      "maxCharsPerLine": 22,
+      "maxLines": 2,
+      "uppercase": false
+    },
+    "title": {
+      "fontId": "title",
+      "sizePx": 84,
+      "color": "#FFD23F",
+      "outlineColor": "#1E1E1E",
+      "outlinePx": 8,
+      "shadowPx": 4,
+      "shadowColor": "#00000080",
+      "position": "top",
+      "marginV": 300,
+      "maxCharsPerLine": 18,
+      "maxLines": 2,
+      "uppercase": true
+    }
+  },
+  "motionPresets": {
+    "static": {
+      "from": { "scale": 1.0, "x": 0.5, "y": 0.5 },
+      "to": { "scale": 1.0, "x": 0.5, "y": 0.5 },
+      "easing": "linear"
+    },
+    "slow_zoom_in": {
+      "from": { "scale": 1.0, "x": 0.5, "y": 0.5 },
+      "to": { "scale": 1.12, "x": 0.5, "y": 0.46 },
+      "easing": "ease_in_out"
+    },
+    "slow_zoom_out": {
+      "from": { "scale": 1.12, "x": 0.5, "y": 0.46 },
+      "to": { "scale": 1.0, "x": 0.5, "y": 0.5 },
+      "easing": "ease_in_out"
+    },
+    "punch_in": {
+      "from": { "scale": 1.0, "x": 0.5, "y": 0.5 },
+      "to": { "scale": 1.25, "x": 0.5, "y": 0.42 },
+      "easing": "ease_out"
+    },
+    "pan_left": {
+      "from": { "scale": 1.15, "x": 0.56, "y": 0.5 },
+      "to": { "scale": 1.15, "x": 0.44, "y": 0.5 },
+      "easing": "ease_in_out"
+    },
+    "pan_right": {
+      "from": { "scale": 1.15, "x": 0.44, "y": 0.5 },
+      "to": { "scale": 1.15, "x": 0.56, "y": 0.5 },
+      "easing": "ease_in_out"
+    },
+    "shake": {
+      "from": { "scale": 1.1, "x": 0.5, "y": 0.5 },
+      "to": { "scale": 1.14, "x": 0.5, "y": 0.48 },
+      "easing": "ease_out",
+      "shake": { "amplitude": 0.008, "frequencyHz": 11, "decay": true }
+    }
+  },
+  "transitions": {
+    "cut": { "type": "cut", "durationMs": 0 },
+    "quick_fade": { "type": "fade", "durationMs": 200 },
+    "fade_black": { "type": "fade_black", "durationMs": 400 },
+    "flash": { "type": "fade_white", "durationMs": 240 },
+    "whip_left": { "type": "smooth_left", "durationMs": 260 },
+    "zoom": { "type": "zoom_in", "durationMs": 300 }
+  },
+  "audio": {
+    "targetLufs": -14,
+    "truePeakDb": -1.5,
+    "voiceGainDb": 0,
+    "musicGainDb": -20,
+    "sfxGainDb": -6,
+    "musicFadeInMs": 500,
+    "musicFadeOutMs": 1200,
+    "duckMusicUnderVoice": true,
+    "narratorVoice": {
+      "language": "vi-VN",
+      "gender": "female",
+      "age": "20s",
+      "accent": "southern Vietnamese",
+      "description": "Clear, friendly storyteller voice with a light ironic tone.",
+      "defaultSpeed": 1.0
+    },
+    "sfxLibrary": [
+      { "id": "whoosh", "description": "Tiếng vút ngắn cho chuyển cảnh/chuyển động nhanh", "file": "audio/sfx/whoosh.wav", "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do" },
+      { "id": "pop", "description": "Tiếng pop hoạt hình khi chữ/vật xuất hiện", "file": "audio/sfx/pop.wav", "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do" },
+      { "id": "ding", "description": "Tiếng thông báo điện thoại", "file": "audio/sfx/ding.wav", "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do" },
+      { "id": "sad_trombone", "description": "Kèn buồn \"wah wah wah\" cho khoảnh khắc thất bại", "file": "audio/sfx/sad_trombone.wav", "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do" },
+      { "id": "record_scratch", "description": "Tiếng xước đĩa cho khoảnh khắc \"khoan đã\" (chưa có file, thêm khi có bản quyền)" },
+      { "id": "cash_register", "description": "Tiếng máy tính tiền \"ching\" (chưa có file, thêm khi có bản quyền)" }
+    ],
+    "musicLibrary": [
+      { "id": "light_comedy", "description": "Nhạc nền hài nhẹ (ukulele/pizzicato) 100-120 BPM (chưa có file, thêm khi có bản quyền)" }
+    ]
+  },
+  "visualStyle": {
+    "summary": "Hoạt hình 2D phẳng, nét viền đen đậm, màu tươi ấm, bối cảnh đơn giản để nhân vật nổi bật trên màn hình điện thoại.",
+    "prompt": "2D cartoon illustration, flat colors, bold clean black outlines, soft cel shading, warm cheerful palette of cream, orange, teal and yellow, simple uncluttered background, vertical 9:16 composition, main subject clearly readable on a phone screen",
+    "negative": "photorealistic, 3D render, blurry, watermark, text, letters, subtitles, signature, extra limbs, distorted face, cluttered background"
+  },
+  "content": {
+    "language": "vi-VN",
+    "audience": "Người trẻ 18-30 tuổi ở Việt Nam: sinh viên và dân văn phòng",
+    "tone": "Hài hước đời thường, gần gũi, tích cực",
+    "rules": [
+      "Hook trong 3 giây đầu: câu hỏi hoặc tình huống gây tò mò.",
+      "Mỗi cảnh chỉ một ý; câu thoại ngắn (tối đa khoảng 15 từ).",
+      "Kết thúc bằng punchline rồi CTA ngắn.",
+      "Không nội dung nhạy cảm, chính trị, xúc phạm; không đưa lời khuyên tài chính/y tế chuyên môn.",
+      "Chữ quan trọng phải nằm trong safe area; không đặt chữ ở 480px cuối khung hình."
+    ]
+  },
+  "timing": {
+    "leadInMs": 150,
+    "tailMs": 350,
+    "lineGapMs": 200,
+    "minSceneMs": 1200,
+    "maxSceneMs": 8000,
+    "maxHookMs": 3000,
+    "syllablesPerSecond": 4.2
+  },
+  "defaults": {
+    "captionStyle": "main",
+    "onScreenTextStyle": "title",
+    "transition": "cut",
+    "motionCycle": ["slow_zoom_in", "pan_right", "slow_zoom_out", "pan_left"]
+  }
+}

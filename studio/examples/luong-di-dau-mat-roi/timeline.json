@@ -1,0 +1,742 @@
+{
+  "$schema": "../../schemas/timeline.schema.json",
+  "schemaVersion": 1,
+  "id": "luong-di-dau-mat-roi",
+  "title": "Lương đi đâu mất rồi?",
+  "storyId": "luong-di-dau-mat-roi",
+  "generator": "longanim build-timeline",
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "background": "#FFF8E7"
+  },
+  "durationMs": 38031,
+  "assets": [
+    {
+      "id": "font_caption",
+      "type": "font",
+      "path": "assets/fonts/caption.ttf",
+      "source": {
+        "kind": "library",
+        "license": "SIL Open Font License 1.1 (fonts/OFL.txt)"
+      }
+    },
+    {
+      "id": "font_title",
+      "type": "font",
+      "path": "assets/fonts/title.ttf",
+      "source": {
+        "kind": "library",
+        "license": "SIL Open Font License 1.1 (fonts/OFL.txt)"
+      }
+    },
+    {
+      "id": "img_s01",
+      "type": "image",
+      "path": "assets/composites/s01.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s02",
+      "type": "image",
+      "path": "assets/composites/s02.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s03",
+      "type": "image",
+      "path": "assets/composites/s03.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s04",
+      "type": "image",
+      "path": "assets/composites/s04.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s05",
+      "type": "image",
+      "path": "assets/composites/s05.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s06",
+      "type": "image",
+      "path": "assets/composites/s06.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s07",
+      "type": "image",
+      "path": "assets/composites/s07.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s08",
+      "type": "image",
+      "path": "assets/composites/s08.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s09",
+      "type": "image",
+      "path": "assets/composites/s09.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "img_s10",
+      "type": "image",
+      "path": "assets/composites/s10.png",
+      "source": {
+        "kind": "generated",
+        "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "sfx_pop",
+      "type": "audio",
+      "path": "assets/sfx/pop.wav",
+      "durationMs": 160,
+      "source": {
+        "kind": "library",
+        "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do",
+        "notes": "Tiếng pop hoạt hình khi chữ/vật xuất hiện"
+      }
+    },
+    {
+      "id": "sfx_ding",
+      "type": "audio",
+      "path": "assets/sfx/ding.wav",
+      "durationMs": 1100,
+      "source": {
+        "kind": "library",
+        "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do",
+        "notes": "Tiếng thông báo điện thoại"
+      }
+    },
+    {
+      "id": "sfx_whoosh",
+      "type": "audio",
+      "path": "assets/sfx/whoosh.wav",
+      "durationMs": 500,
+      "source": {
+        "kind": "library",
+        "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do",
+        "notes": "Tiếng vút ngắn cho chuyển cảnh/chuyển động nhanh"
+      }
+    },
+    {
+      "id": "sfx_sad_trombone",
+      "type": "audio",
+      "path": "assets/sfx/sad_trombone.wav",
+      "durationMs": 2650,
+      "source": {
+        "kind": "library",
+        "license": "Tự tạo bằng FFmpeg (tools/generate-sfx.ps1), dùng tự do",
+        "notes": "Kèn buồn \"wah wah wah\" cho khoảnh khắc thất bại"
+      }
+    }
+  ],
+  "captionStyles": {
+    "main": {
+      "fontFamily": "Be Vietnam Pro ExtraBold",
+      "fontAssetId": "font_caption",
+      "sizePx": 72,
+      "color": "#FFFFFF",
+      "outlineColor": "#1E1E1E",
+      "outlinePx": 7,
+      "shadowPx": 3,
+      "shadowColor": "#00000080",
+      "position": "bottom",
+      "marginV": 560,
+      "marginL": 64,
+      "marginR": 160,
+      "uppercase": false
+    },
+    "title": {
+      "fontFamily": "Be Vietnam Pro Black",
+      "fontAssetId": "font_title",
+      "sizePx": 84,
+      "color": "#FFD23F",
+      "outlineColor": "#1E1E1E",
+      "outlinePx": 8,
+      "shadowPx": 4,
+      "shadowColor": "#00000080",
+      "position": "top",
+      "marginV": 300,
+      "marginL": 64,
+      "marginR": 160,
+      "uppercase": true
+    }
+  },
+  "scenes": [
+    {
+      "id": "s01",
+      "startMs": 0,
+      "durationMs": 2387,
+      "visual": {
+        "assetId": "img_s01",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.25,
+            "x": 0.5,
+            "y": 0.42
+          },
+          "easing": "ease_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_pop",
+          "startMs": 100,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "Lương đâu rồi?",
+          "startMs": 0,
+          "endMs": 2387,
+          "styleId": "title"
+        },
+        {
+          "text": "Ủa... lương mới\nvề hôm qua mà?",
+          "startMs": 150,
+          "endMs": 2387,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "startMs": 2387,
+      "durationMs": 4254,
+      "transitionIn": {
+        "type": "fade_black",
+        "durationMs": 400
+      },
+      "visual": {
+        "assetId": "img_s02",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.12,
+            "x": 0.5,
+            "y": 0.46
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_ding",
+          "startMs": 1700,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "Hôm qua...",
+          "startMs": 0,
+          "endMs": 4254,
+          "styleId": "title"
+        },
+        {
+          "text": "Hôm qua, chín giờ\nsáng, lương về.",
+          "startMs": 150,
+          "endMs": 2317,
+          "styleId": "main"
+        },
+        {
+          "text": "Tháng này nhất định\nphải tiết kiệm!",
+          "startMs": 2317,
+          "endMs": 4254,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "startMs": 6641,
+      "durationMs": 4025,
+      "transitionIn": {
+        "type": "smooth_left",
+        "durationMs": 260
+      },
+      "visual": {
+        "assetId": "img_s03",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1.15,
+            "x": 0.44,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.15,
+            "x": 0.56,
+            "y": 0.5
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_whoosh",
+          "startMs": 0,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "10:00 trà sữa",
+          "startMs": 0,
+          "endMs": 4025,
+          "styleId": "title"
+        },
+        {
+          "text": "Một ly trà sữa thưởng\nbản thân thôi mà.",
+          "startMs": 150,
+          "endMs": 2391,
+          "styleId": "main"
+        },
+        {
+          "text": "Size lớn,\nfull topping nha!",
+          "startMs": 2391,
+          "endMs": 4025,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "startMs": 10666,
+      "durationMs": 4004,
+      "transitionIn": {
+        "type": "smooth_left",
+        "durationMs": 260
+      },
+      "visual": {
+        "assetId": "img_s04",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.12,
+            "x": 0.5,
+            "y": 0.46
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_whoosh",
+          "startMs": 0,
+          "gainDb": -6
+        },
+        {
+          "assetId": "sfx_pop",
+          "startMs": 2400,
+          "gainDb": -9
+        },
+        {
+          "assetId": "sfx_pop",
+          "startMs": 2700,
+          "gainDb": -9
+        },
+        {
+          "assetId": "sfx_pop",
+          "startMs": 3000,
+          "gainDb": -9
+        }
+      ],
+      "captions": [
+        {
+          "text": "12:00 săn sale",
+          "startMs": 0,
+          "endMs": 4004,
+          "styleId": "title"
+        },
+        {
+          "text": "Sale có một ngày,\nkhông mua là lỗ!",
+          "startMs": 150,
+          "endMs": 2314,
+          "styleId": "main"
+        },
+        {
+          "text": "Giỏ hàng:\nmười hai món.",
+          "startMs": 2314,
+          "endMs": 4004,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s05",
+      "startMs": 14670,
+      "durationMs": 2237,
+      "transitionIn": {
+        "type": "smooth_left",
+        "durationMs": 260
+      },
+      "visual": {
+        "assetId": "img_s05",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1.15,
+            "x": 0.56,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.15,
+            "x": 0.44,
+            "y": 0.5
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_whoosh",
+          "startMs": 0,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "19:00 đi ăn",
+          "startMs": 0,
+          "endMs": 2237,
+          "styleId": "title"
+        },
+        {
+          "text": "Bữa nay tui bao,\nkhỏi khách sáo!",
+          "startMs": 150,
+          "endMs": 2237,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s06",
+      "startMs": 16907,
+      "durationMs": 3424,
+      "visual": {
+        "assetId": "img_s06",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1.12,
+            "x": 0.5,
+            "y": 0.46
+          },
+          "to": {
+            "scale": 1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_pop",
+          "startMs": 200,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "Và hóa đơn thì\ndài như sớ.",
+          "startMs": 150,
+          "endMs": 2017,
+          "styleId": "main"
+        },
+        {
+          "text": "Ủa, sao dài vậy?",
+          "startMs": 2017,
+          "endMs": 3424,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s07",
+      "startMs": 20331,
+      "durationMs": 4342,
+      "transitionIn": {
+        "type": "fade",
+        "durationMs": 200
+      },
+      "visual": {
+        "assetId": "img_s07",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1.15,
+            "x": 0.44,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.15,
+            "x": 0.56,
+            "y": 0.5
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_pop",
+          "startMs": 400,
+          "gainDb": -6
+        },
+        {
+          "assetId": "sfx_pop",
+          "startMs": 700,
+          "gainDb": -6
+        },
+        {
+          "assetId": "sfx_pop",
+          "startMs": 1000,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "+3 thiệp cưới",
+          "startMs": 0,
+          "endMs": 4342,
+          "styleId": "title"
+        },
+        {
+          "text": "Chưa kể, tuần này\ncó ba đám cưới.",
+          "startMs": 150,
+          "endMs": 2405,
+          "styleId": "main"
+        },
+        {
+          "text": "Cưới gì mà cưới\ndữ vậy trời!",
+          "startMs": 2405,
+          "endMs": 4342,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s08",
+      "startMs": 24673,
+      "durationMs": 6089,
+      "transitionIn": {
+        "type": "fade_black",
+        "durationMs": 400
+      },
+      "visual": {
+        "assetId": "img_s08",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1.1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.14,
+            "x": 0.5,
+            "y": 0.48
+          },
+          "easing": "ease_out",
+          "shake": {
+            "amplitude": 0.008,
+            "frequencyHz": 11,
+            "decay": true
+          }
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_sad_trombone",
+          "startMs": 3600,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "Hiện tại",
+          "startMs": 0,
+          "endMs": 6089,
+          "styleId": "title"
+        },
+        {
+          "text": "Và bây giờ,\nsố dư còn lại là...",
+          "startMs": 150,
+          "endMs": 2405,
+          "styleId": "main"
+        },
+        {
+          "text": "320.000 đồng.",
+          "startMs": 2405,
+          "endMs": 6089,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s09",
+      "startMs": 30762,
+      "durationMs": 3521,
+      "transitionIn": {
+        "type": "fade",
+        "durationMs": 200
+      },
+      "visual": {
+        "assetId": "img_s09",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.12,
+            "x": 0.5,
+            "y": 0.46
+          },
+          "easing": "ease_in_out"
+        }
+      },
+      "voice": [],
+      "sfx": [],
+      "captions": [
+        {
+          "text": "Lương về như\nngười yêu cũ:",
+          "startMs": 150,
+          "endMs": 1605,
+          "styleId": "main"
+        },
+        {
+          "text": "đến nhanh,\nđi còn nhanh hơn.",
+          "startMs": 1605,
+          "endMs": 3521,
+          "styleId": "main"
+        }
+      ]
+    },
+    {
+      "id": "s10",
+      "startMs": 34283,
+      "durationMs": 3748,
+      "transitionIn": {
+        "type": "fade_white",
+        "durationMs": 240
+      },
+      "visual": {
+        "assetId": "img_s10",
+        "fit": "cover",
+        "motion": {
+          "from": {
+            "scale": 1,
+            "x": 0.5,
+            "y": 0.5
+          },
+          "to": {
+            "scale": 1.25,
+            "x": 0.5,
+            "y": 0.42
+          },
+          "easing": "ease_out"
+        }
+      },
+      "voice": [],
+      "sfx": [
+        {
+          "assetId": "sfx_pop",
+          "startMs": 100,
+          "gainDb": -6
+        }
+      ],
+      "captions": [
+        {
+          "text": "Theo dõi Long!",
+          "startMs": 0,
+          "endMs": 3748,
+          "styleId": "title"
+        },
+        {
+          "text": "Lương của bạn trụ\nđược mấy ngày?",
+          "startMs": 150,
+          "endMs": 1882,
+          "styleId": "main"
+        },
+        {
+          "text": "Bình luận cho\nLong biết nha!",
+          "startMs": 1882,
+          "endMs": 3748,
+          "styleId": "main"
+        }
+      ]
+    }
+  ],
+  "music": [],
+  "audio": {
+    "targetLufs": -14,
+    "truePeakDb": -1.5,
+    "duckMusicUnderVoice": true,
+    "normalize": true
+  }
+}

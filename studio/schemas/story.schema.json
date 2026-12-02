@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://long-animation.local/schemas/story.schema.json",
+  "title": "Story",
+  "description": "Script + storyboard for one short video. Scene ids are stable keys used for asset file names (assets/images/{sceneId}.png, assets/voice/{sceneId}-{line}.wav).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "title", "language", "topic", "brief", "format", "cast", "scenes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/slug" },
+    "title": { "$ref": "#/$defs/text" },
+    "language": { "$ref": "#/$defs/language" },
+    "topic": { "$ref": "#/$defs/text" },
+    "brief": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["concept", "targetAudience", "tone", "hook", "callToAction"],
+      "properties": {
+        "concept": { "$ref": "#/$defs/text" },
+        "targetAudience": { "$ref": "#/$defs/text" },
+        "tone": { "$ref": "#/$defs/text" },
+        "hook": { "$ref": "#/$defs/text" },
+        "emotionalArc": { "$ref": "#/$defs/text" },
+        "callToAction": { "$ref": "#/$defs/text" }
+      }
+    },
+    "format": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspectRatio", "targetDurationSec"],
+      "properties": {
+        "aspectRatio": { "const": "9:16" },
+        "targetDurationSec": { "type": "number", "minimum": 5, "maximum": 300 }
+      }
+    },
+    "cast": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/slug" }
+    },
+    "musicId": { "$ref": "#/$defs/key", "description": "Id from brand.audio.musicLibrary." },
+    "notes": { "$ref": "#/$defs/text" },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/scene" }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+    "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "key": { "type": "string", "maxLength": 48, "pattern": "^[a-z][a-z0-9_]*$" },
+    "sceneId": { "type": "string", "maxLength": 32, "pattern": "^[a-z][a-z0-9_]*$" },
+    "language": { "type": "string", "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$" },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "beat", "estimatedDurationSec", "location", "camera", "action", "characters", "dialogue"],
+      "properties": {
+        "id": { "$ref": "#/$defs/sceneId" },
+        "beat": { "enum": ["hook", "setup", "development", "punchline", "cta"] },
+        "estimatedDurationSec": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 30,
+          "description": "Used for scenes without dialogue and for planning. Scenes with dialogue are timed from the real voice files."
+        },
+        "location": { "$ref": "#/$defs/text", "description": "English: where the scene happens (used verbatim in the image prompt)." },
+        "backgroundId": { "$ref": "#/$defs/key", "description": "Optional background id for automatic scene composition." },
+        "camera": {
+          "enum": [
+            "extreme_close_up",
+            "close_up",
+            "medium_close_up",
+            "medium_shot",
+            "medium_wide",
+            "wide_shot",
+            "over_the_shoulder",
+            "top_down",
+            "pov"
+          ]
+        },
+        "action": { "$ref": "#/$defs/text", "description": "English, visual only: what the image must show." },
+        "description": { "$ref": "#/$defs/text" },
+        "characters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["characterId", "expression"],
+            "properties": {
+              "characterId": { "$ref": "#/$defs/slug" },
+              "expression": { "$ref": "#/$defs/key" },
+              "pose": { "$ref": "#/$defs/key" },
+              "position": { "enum": ["left", "center", "right", "foreground", "background"] }
+            }
+          }
+        },
+        "dialogue": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["speaker", "text"],
+            "properties": {
+              "speaker": { "$ref": "#/$defs/slug", "description": "A cast character id or 'narrator'." },
+              "text": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S" },
+              "caption": { "type": "string", "minLength": 1, "maxLength": 400, "pattern": "\\S", "description": "Optional caption override (defaults to text)." },
+              "delivery": { "$ref": "#/$defs/text" },
+              "speed": { "type": "number", "minimum": 0.5, "maximum": 2 },
+              "pauseBeforeSec": { "type": "number", "minimum": 0, "maximum": 5 },
+              "pauseAfterSec": { "type": "number", "minimum": 0, "maximum": 10 }
+            }
+          }
+        },
+        "onScreenText": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "\\S" },
+        "motion": { "$ref": "#/$defs/key", "description": "Key from brand.motionPresets. Defaults to brand.defaults.motionCycle." },
+        "transitionIn": { "$ref": "#/$defs/key", "description": "Key from brand.transitions. Ignored on the first scene." },
+        "sfx": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "atSec"],
+            "properties": {
+              "id": { "$ref": "#/$defs/key" },
+              "atSec": { "type": "number", "minimum": 0, "maximum": 30 },
+              "gainDb": { "type": "number", "minimum": -60, "maximum": 20 }
+            }
+          }
+        },
+        "notes": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}

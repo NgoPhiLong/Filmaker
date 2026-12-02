@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://long-animation.local/schemas/character.schema.json",
+  "title": "Character bible",
+  "description": "Single source of truth for how a recurring character looks, behaves and sounds. Prompt fragments are written in English for image models; labels may be Vietnamese.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "status",
+    "summary",
+    "appearance",
+    "personality",
+    "voice",
+    "expressions",
+    "poses",
+    "imagePrompt",
+    "referenceImages",
+    "consistencyRules"
+  ],
+  "properties": {
+    "$schema": { "type": "string" },
+    "schemaVersion": { "const": 1 },
+    "id": { "$ref": "#/$defs/slug", "description": "Must match the folder name under studio/characters." },
+    "name": { "$ref": "#/$defs/text" },
+    "status": { "enum": ["draft", "approved"] },
+    "summary": { "$ref": "#/$defs/text" },
+    "appearance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gender",
+        "ageRange",
+        "bodyType",
+        "proportions",
+        "hair",
+        "face",
+        "skinTone",
+        "outfit",
+        "palette",
+        "distinctiveFeatures"
+      ],
+      "properties": {
+        "gender": { "$ref": "#/$defs/text" },
+        "ageRange": { "$ref": "#/$defs/text" },
+        "bodyType": { "$ref": "#/$defs/text" },
+        "proportions": { "$ref": "#/$defs/text" },
+        "hair": { "$ref": "#/$defs/text" },
+        "face": { "$ref": "#/$defs/text" },
+        "skinTone": { "$ref": "#/$defs/text" },
+        "outfit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["top", "bottom", "shoes"],
+          "properties": {
+            "top": { "$ref": "#/$defs/text" },
+            "bottom": { "$ref": "#/$defs/text" },
+            "shoes": { "$ref": "#/$defs/text" },
+            "accessories": { "$ref": "#/$defs/textList" }
+          }
+        },
+        "palette": { "$ref": "#/$defs/palette" },
+        "distinctiveFeatures": { "$ref": "#/$defs/nonEmptyTextList" }
+      }
+    },
+    "personality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["traits", "speechStyle"],
+      "properties": {
+        "traits": { "$ref": "#/$defs/nonEmptyTextList" },
+        "speechStyle": { "$ref": "#/$defs/text" },
+        "humor": { "$ref": "#/$defs/text" },
+        "catchphrases": { "$ref": "#/$defs/textList" },
+        "avoid": { "$ref": "#/$defs/textList" }
+      }
+    },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "gender", "description", "defaultSpeed"],
+      "properties": {
+        "language": { "$ref": "#/$defs/language" },
+        "gender": { "enum": ["male", "female", "neutral"] },
+        "age": { "$ref": "#/$defs/text" },
+        "accent": { "$ref": "#/$defs/text" },
+        "description": { "$ref": "#/$defs/text" },
+        "defaultSpeed": { "type": "number", "minimum": 0.5, "maximum": 2 }
+      }
+    },
+    "expressions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "promptHint"],
+        "properties": {
+          "id": { "$ref": "#/$defs/key" },
+          "label": { "$ref": "#/$defs/text" },
+          "description": { "$ref": "#/$defs/text" },
+          "promptHint": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "poses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "promptHint"],
+        "properties": {
+          "id": { "$ref": "#/$defs/key" },
+          "label": { "$ref": "#/$defs/text" },
+          "promptHint": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "imagePrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "style", "negative"],
+      "properties": {
+        "identity": { "$ref": "#/$defs/text", "description": "English description that must appear in every image prompt containing this character." },
+        "style": { "$ref": "#/$defs/text" },
+        "negative": { "$ref": "#/$defs/text" }
+      }
+    },
+    "referenceImages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "view"],
+        "properties": {
+          "path": { "$ref": "#/$defs/relativePath", "description": "Relative to the folder that contains character.json." },
+          "view": { "enum": ["front", "three_quarter", "side", "back", "expression_sheet", "pose_sheet", "other"] },
+          "description": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "consistencyRules": { "$ref": "#/$defs/nonEmptyTextList" }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "maxLength": 2000, "pattern": "\\S" },
+    "textList": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "nonEmptyTextList": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+    "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "key": { "type": "string", "maxLength": 48, "pattern": "^[a-z][a-z0-9_]*$" },
+    "language": { "type": "string", "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$" },
+    "color": { "type": "string", "pattern": "^#(?:[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$" },
+    "palette": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/key" },
+      "additionalProperties": { "$ref": "#/$defs/color" }
+    },
+    "relativePath": {
+      "type": "string",
+      "maxLength": 260,
+      "pattern": "^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
+    }
+  }
+}
