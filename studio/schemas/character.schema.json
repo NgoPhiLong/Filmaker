@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://long-animation.local/schemas/character.schema.json",
+  "$id": "https://filmaker.local/schemas/character.schema.json",
   "title": "Character bible",
   "description": "Single source of truth for how a recurring character looks, behaves and sounds. Prompt fragments are written in English for image models; labels may be Vietnamese.",
   "type": "object",

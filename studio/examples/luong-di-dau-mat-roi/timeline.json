@@ -4,14 +4,14 @@
   "id": "luong-di-dau-mat-roi",
   "title": "Lương đi đâu mất rồi?",
   "storyId": "luong-di-dau-mat-roi",
-  "generator": "longanim build-timeline",
+  "generator": "filmaker build-timeline",
   "canvas": {
     "width": 1080,
     "height": 1920,
     "fps": 30,
     "background": "#FFF8E7"
   },
-  "durationMs": 38031,
+  "durationMs": 58392,
   "assets": [
     {
       "id": "font_caption",
@@ -41,12 +41,42 @@
       }
     },
     {
+      "id": "voice_s01_1",
+      "type": "audio",
+      "path": "assets/voice/s01-1.mp3",
+      "durationMs": 2856,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Ủa... lương mới về hôm qua mà?"
+      }
+    },
+    {
       "id": "img_s02",
       "type": "image",
       "path": "assets/composites/s02.png",
       "source": {
         "kind": "generated",
         "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "voice_s02_1",
+      "type": "audio",
+      "path": "assets/voice/s02-1.mp3",
+      "durationMs": 3432,
+      "source": {
+        "kind": "manual",
+        "notes": "narrator: Hôm qua, chín giờ sáng, lương về."
+      }
+    },
+    {
+      "id": "voice_s02_2",
+      "type": "audio",
+      "path": "assets/voice/s02-2.mp3",
+      "durationMs": 2640,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Tháng này nhất định phải tiết kiệm!"
       }
     },
     {
@@ -59,12 +89,52 @@
       }
     },
     {
+      "id": "voice_s03_1",
+      "type": "audio",
+      "path": "assets/voice/s03-1.mp3",
+      "durationMs": 3216,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Một ly trà sữa thưởng bản thân thôi mà."
+      }
+    },
+    {
+      "id": "voice_s03_2",
+      "type": "audio",
+      "path": "assets/voice/s03-2.mp3",
+      "durationMs": 3000,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Size lớn, full topping nha!"
+      }
+    },
+    {
       "id": "img_s04",
       "type": "image",
       "path": "assets/composites/s04.png",
       "source": {
         "kind": "generated",
         "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "voice_s04_1",
+      "type": "audio",
+      "path": "assets/voice/s04-1.mp3",
+      "durationMs": 3096,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Sale có một ngày, không mua là lỗ!"
+      }
+    },
+    {
+      "id": "voice_s04_2",
+      "type": "audio",
+      "path": "assets/voice/s04-2.mp3",
+      "durationMs": 2640,
+      "source": {
+        "kind": "manual",
+        "notes": "narrator: Giỏ hàng: mười hai món."
       }
     },
     {
@@ -77,12 +147,42 @@
       }
     },
     {
+      "id": "voice_s05_1",
+      "type": "audio",
+      "path": "assets/voice/s05-1.mp3",
+      "durationMs": 2976,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Bữa nay tui bao, khỏi khách sáo!"
+      }
+    },
+    {
       "id": "img_s06",
       "type": "image",
       "path": "assets/composites/s06.png",
       "source": {
         "kind": "generated",
         "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "voice_s06_1",
+      "type": "audio",
+      "path": "assets/voice/s06-1.mp3",
+      "durationMs": 2784,
+      "source": {
+        "kind": "manual",
+        "notes": "narrator: Và hóa đơn thì dài như sớ."
+      }
+    },
+    {
+      "id": "voice_s06_2",
+      "type": "audio",
+      "path": "assets/voice/s06-2.mp3",
+      "durationMs": 2352,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Ủa, sao dài vậy?"
       }
     },
     {
@@ -95,12 +195,52 @@
       }
     },
     {
+      "id": "voice_s07_1",
+      "type": "audio",
+      "path": "assets/voice/s07-1.mp3",
+      "durationMs": 3312,
+      "source": {
+        "kind": "manual",
+        "notes": "narrator: Chưa kể, tuần này có ba đám cưới."
+      }
+    },
+    {
+      "id": "voice_s07_2",
+      "type": "audio",
+      "path": "assets/voice/s07-2.mp3",
+      "durationMs": 2664,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Cưới gì mà cưới dữ vậy trời!"
+      }
+    },
+    {
       "id": "img_s08",
       "type": "image",
       "path": "assets/composites/s08.png",
       "source": {
         "kind": "generated",
         "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "voice_s08_1",
+      "type": "audio",
+      "path": "assets/voice/s08-1.mp3",
+      "durationMs": 3360,
+      "source": {
+        "kind": "manual",
+        "notes": "narrator: Và bây giờ, số dư còn lại là..."
+      }
+    },
+    {
+      "id": "voice_s08_2",
+      "type": "audio",
+      "path": "assets/voice/s08-2.mp3",
+      "durationMs": 2256,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Ba trăm hai mươi nghìn."
       }
     },
     {
@@ -113,12 +253,32 @@
       }
     },
     {
+      "id": "voice_s09_1",
+      "type": "audio",
+      "path": "assets/voice/s09-1.mp3",
+      "durationMs": 4488,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Lương về như người yêu cũ: đến nhanh, đi còn nhanh hơn."
+      }
+    },
+    {
       "id": "img_s10",
       "type": "image",
       "path": "assets/composites/s10.png",
       "source": {
         "kind": "generated",
         "notes": "Ghép từ bộ thiết kế studio"
+      }
+    },
+    {
+      "id": "voice_s10_1",
+      "type": "audio",
+      "path": "assets/voice/s10-1.mp3",
+      "durationMs": 4920,
+      "source": {
+        "kind": "manual",
+        "notes": "long: Lương của bạn trụ được mấy ngày? Bình luận cho Long biết nha!"
       }
     },
     {
@@ -202,7 +362,7 @@
     {
       "id": "s01",
       "startMs": 0,
-      "durationMs": 2387,
+      "durationMs": 3356,
       "visual": {
         "assetId": "img_s01",
         "fit": "cover",
@@ -220,7 +380,13 @@
           "easing": "ease_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s01_1",
+          "startMs": 150,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_pop",
@@ -232,21 +398,21 @@
         {
           "text": "Lương đâu rồi?",
           "startMs": 0,
-          "endMs": 2387,
+          "endMs": 3356,
           "styleId": "title"
         },
         {
           "text": "Ủa... lương mới\nvề hôm qua mà?",
           "startMs": 150,
-          "endMs": 2387,
+          "endMs": 3356,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s02",
-      "startMs": 2387,
-      "durationMs": 4254,
+      "startMs": 3356,
+      "durationMs": 6772,
       "transitionIn": {
         "type": "fade_black",
         "durationMs": 400
@@ -268,7 +434,18 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s02_1",
+          "startMs": 150,
+          "gainDb": 0
+        },
+        {
+          "assetId": "voice_s02_2",
+          "startMs": 3782,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_ding",
@@ -280,27 +457,27 @@
         {
           "text": "Hôm qua...",
           "startMs": 0,
-          "endMs": 4254,
+          "endMs": 6772,
           "styleId": "title"
         },
         {
           "text": "Hôm qua, chín giờ\nsáng, lương về.",
           "startMs": 150,
-          "endMs": 2317,
+          "endMs": 3782,
           "styleId": "main"
         },
         {
           "text": "Tháng này nhất định\nphải tiết kiệm!",
-          "startMs": 2317,
-          "endMs": 4254,
+          "startMs": 3782,
+          "endMs": 6772,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s03",
-      "startMs": 6641,
-      "durationMs": 4025,
+      "startMs": 10128,
+      "durationMs": 6916,
       "transitionIn": {
         "type": "smooth_left",
         "durationMs": 260
@@ -322,7 +499,18 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s03_1",
+          "startMs": 150,
+          "gainDb": 0
+        },
+        {
+          "assetId": "voice_s03_2",
+          "startMs": 3566,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_whoosh",
@@ -334,27 +522,27 @@
         {
           "text": "10:00 trà sữa",
           "startMs": 0,
-          "endMs": 4025,
+          "endMs": 6916,
           "styleId": "title"
         },
         {
           "text": "Một ly trà sữa thưởng\nbản thân thôi mà.",
           "startMs": 150,
-          "endMs": 2391,
+          "endMs": 3566,
           "styleId": "main"
         },
         {
           "text": "Size lớn,\nfull topping nha!",
-          "startMs": 2391,
-          "endMs": 4025,
+          "startMs": 3566,
+          "endMs": 6916,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s04",
-      "startMs": 10666,
-      "durationMs": 4004,
+      "startMs": 17044,
+      "durationMs": 6436,
       "transitionIn": {
         "type": "smooth_left",
         "durationMs": 260
@@ -376,7 +564,18 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s04_1",
+          "startMs": 150,
+          "gainDb": 0
+        },
+        {
+          "assetId": "voice_s04_2",
+          "startMs": 3446,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_whoosh",
@@ -403,27 +602,27 @@
         {
           "text": "12:00 săn sale",
           "startMs": 0,
-          "endMs": 4004,
+          "endMs": 6436,
           "styleId": "title"
         },
         {
           "text": "Sale có một ngày,\nkhông mua là lỗ!",
           "startMs": 150,
-          "endMs": 2314,
+          "endMs": 3446,
           "styleId": "main"
         },
         {
           "text": "Giỏ hàng:\nmười hai món.",
-          "startMs": 2314,
-          "endMs": 4004,
+          "startMs": 3446,
+          "endMs": 6436,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s05",
-      "startMs": 14670,
-      "durationMs": 2237,
+      "startMs": 23480,
+      "durationMs": 3476,
       "transitionIn": {
         "type": "smooth_left",
         "durationMs": 260
@@ -445,7 +644,13 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s05_1",
+          "startMs": 150,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_whoosh",
@@ -457,21 +662,21 @@
         {
           "text": "19:00 đi ăn",
           "startMs": 0,
-          "endMs": 2237,
+          "endMs": 3476,
           "styleId": "title"
         },
         {
           "text": "Bữa nay tui bao,\nkhỏi khách sáo!",
           "startMs": 150,
-          "endMs": 2237,
+          "endMs": 3476,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s06",
-      "startMs": 16907,
-      "durationMs": 3424,
+      "startMs": 26956,
+      "durationMs": 5836,
       "visual": {
         "assetId": "img_s06",
         "fit": "cover",
@@ -489,7 +694,18 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s06_1",
+          "startMs": 150,
+          "gainDb": 0
+        },
+        {
+          "assetId": "voice_s06_2",
+          "startMs": 3134,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_pop",
@@ -501,21 +717,21 @@
         {
           "text": "Và hóa đơn thì\ndài như sớ.",
           "startMs": 150,
-          "endMs": 2017,
+          "endMs": 3134,
           "styleId": "main"
         },
         {
           "text": "Ủa, sao dài vậy?",
-          "startMs": 2017,
-          "endMs": 3424,
+          "startMs": 3134,
+          "endMs": 5836,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s07",
-      "startMs": 20331,
-      "durationMs": 4342,
+      "startMs": 32792,
+      "durationMs": 6676,
       "transitionIn": {
         "type": "fade",
         "durationMs": 200
@@ -537,7 +753,18 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s07_1",
+          "startMs": 150,
+          "gainDb": 0
+        },
+        {
+          "assetId": "voice_s07_2",
+          "startMs": 3662,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_pop",
@@ -559,27 +786,27 @@
         {
           "text": "+3 thiệp cưới",
           "startMs": 0,
-          "endMs": 4342,
+          "endMs": 6676,
           "styleId": "title"
         },
         {
           "text": "Chưa kể, tuần này\ncó ba đám cưới.",
           "startMs": 150,
-          "endMs": 2405,
+          "endMs": 3662,
           "styleId": "main"
         },
         {
           "text": "Cưới gì mà cưới\ndữ vậy trời!",
-          "startMs": 2405,
-          "endMs": 4342,
+          "startMs": 3662,
+          "endMs": 6676,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s08",
-      "startMs": 24673,
-      "durationMs": 6089,
+      "startMs": 39468,
+      "durationMs": 8516,
       "transitionIn": {
         "type": "fade_black",
         "durationMs": 400
@@ -606,7 +833,18 @@
           }
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s08_1",
+          "startMs": 150,
+          "gainDb": 0
+        },
+        {
+          "assetId": "voice_s08_2",
+          "startMs": 3710,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_sad_trombone",
@@ -618,27 +856,27 @@
         {
           "text": "Hiện tại",
           "startMs": 0,
-          "endMs": 6089,
+          "endMs": 8516,
           "styleId": "title"
         },
         {
           "text": "Và bây giờ,\nsố dư còn lại là...",
           "startMs": 150,
-          "endMs": 2405,
+          "endMs": 3710,
           "styleId": "main"
         },
         {
           "text": "320.000 đồng.",
-          "startMs": 2405,
-          "endMs": 6089,
+          "startMs": 3710,
+          "endMs": 8516,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s09",
-      "startMs": 30762,
-      "durationMs": 3521,
+      "startMs": 47984,
+      "durationMs": 4988,
       "transitionIn": {
         "type": "fade",
         "durationMs": 200
@@ -660,27 +898,33 @@
           "easing": "ease_in_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s09_1",
+          "startMs": 150,
+          "gainDb": 0
+        }
+      ],
       "sfx": [],
       "captions": [
         {
           "text": "Lương về như\nngười yêu cũ:",
           "startMs": 150,
-          "endMs": 1605,
+          "endMs": 2311,
           "styleId": "main"
         },
         {
           "text": "đến nhanh,\nđi còn nhanh hơn.",
-          "startMs": 1605,
-          "endMs": 3521,
+          "startMs": 2311,
+          "endMs": 4988,
           "styleId": "main"
         }
       ]
     },
     {
       "id": "s10",
-      "startMs": 34283,
-      "durationMs": 3748,
+      "startMs": 52972,
+      "durationMs": 5420,
       "transitionIn": {
         "type": "fade_white",
         "durationMs": 240
@@ -702,7 +946,13 @@
           "easing": "ease_out"
         }
       },
-      "voice": [],
+      "voice": [
+        {
+          "assetId": "voice_s10_1",
+          "startMs": 150,
+          "gainDb": 0
+        }
+      ],
       "sfx": [
         {
           "assetId": "sfx_pop",
@@ -714,19 +964,19 @@
         {
           "text": "Theo dõi Long!",
           "startMs": 0,
-          "endMs": 3748,
+          "endMs": 5420,
           "styleId": "title"
         },
         {
           "text": "Lương của bạn trụ\nđược mấy ngày?",
           "startMs": 150,
-          "endMs": 1882,
+          "endMs": 2774,
           "styleId": "main"
         },
         {
           "text": "Bình luận cho\nLong biết nha!",
-          "startMs": 1882,
-          "endMs": 3748,
+          "startMs": 2774,
+          "endMs": 5420,
           "styleId": "main"
         }
       ]

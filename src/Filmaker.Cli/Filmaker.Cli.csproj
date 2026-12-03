@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>filmaker</AssemblyName>
+    <RootNamespace>Filmaker.Cli</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Filmaker.Core\Filmaker.Core.csproj" />
+    <ProjectReference Include="..\Filmaker.Media\Filmaker.Media.csproj" />
+    <ProjectReference Include="..\Filmaker.Speech\Filmaker.Speech.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Filmaker.Tests" />
+    <InternalsVisibleTo Include="Filmaker.App" />
+  </ItemGroup>
+
+</Project>

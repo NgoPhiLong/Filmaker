@@ -1,6 +1,6 @@
-# Studio — dữ liệu sản xuất video Long Animation
+# Studio — dữ liệu sản xuất video Filmaker
 
-Thư mục này chứa toàn bộ dữ liệu để công cụ `longanim` dựng video hoạt hình dọc 9:16 (30–90 giây):
+Thư mục này chứa toàn bộ dữ liệu để công cụ `filmaker` dựng video hoạt hình dọc 9:16 (30–90 giây):
 **story.json → timeline.json → MP4** (H.264/AAC, 1080×1920, mặc định 30 fps ở chế độ cũ, 15 fps ở chế độ nhiều lớp, −14 LUFS).
 Mọi bước đều xác định: cùng dữ liệu đầu vào thì ra cùng timeline và cùng video.
 
@@ -8,7 +8,7 @@ Mọi bước đều xác định: cùng dữ liệu đầu vào thì ra cùng t
 
 ```
 studio/
-  schemas/                 JSON Schema — hợp đồng dữ liệu (được nhúng vào longanim khi build)
+  schemas/                 JSON Schema — hợp đồng dữ liệu (được nhúng vào filmaker khi build)
   brand/brand.json         Brand bible: khung hình, safe area, màu, font, kiểu chữ, motion,
                            transition, âm thanh, nhịp thời gian, quy tắc nội dung
   brand/fonts/             Be Vietnam Pro (SIL OFL 1.1)
@@ -18,172 +18,125 @@ studio/
   examples/<story-id>/     Mỗi video một thư mục: story.json, assets/, output/
 ```
 
-`longanim` tìm thư viện bằng cách đi ngược lên các thư mục cha của `story.json` tới thư mục đầu tiên có
+`filmaker` tìm thư viện bằng cách đi ngược lên các thư mục cha của `story.json` tới thư mục đầu tiên có
 `brand/brand.json`, nên mỗi story có thể nằm ở bất kỳ đâu bên dưới `studio/`.
 
-## Add-in PowerPoint
+## Ứng dụng Filmaker (Windows, WPF)
 
-Add-in chạy trực tiếp trong PowerPoint trên Windows, không cần web server hoặc FFmpeg. Cần PowerPoint **64-bit**,
-.NET 10 SDK và .NET 10 Windows Desktop Runtime **64-bit**. Để cài từ mã nguồn, đóng mọi cửa sổ PowerPoint, mở
-PowerShell tại thư mục chứa `Solution1.slnx` và chạy:
-
-```powershell
-.\tools\install-powerpoint-addin.ps1
-```
-
-Sau đó mở PowerPoint và chọn tab **Long Animation → Chỉnh cảnh và xuất video**. Script chỉ đăng ký add-in cho
-người dùng Windows hiện tại, không yêu cầu quyền quản trị và không tự đóng PowerPoint. Nếu không tìm thấy PowerPoint,
-có thể truyền `-PowerPointExePath "C:\duong-dan\POWERPNT.EXE"`. Chạy lại script khi cập nhật mã; nó từ chối
-ghi đè đăng ký khác hoặc cài trong khi PowerPoint đang chạy.
-
-### Tạo cảnh và xuất MP4
-
-1. Mỗi slide là một cảnh. Tạo bố cục dọc trong **Thiết kế → Kích thước Slide → Tùy chỉnh**, đặt tỉ lệ rộng:cao
-   **9:16**, rồi tự sắp xếp nền, các tư thế Long, chữ và đạo cụ. Thứ tự trước/sau được chỉnh trong PowerPoint.
-   Có thể dùng nhóm để các thành phần của một tư thế hiện/ẩn cùng lúc.
-2. Chọn slide trong PowerPoint, mở add-in và chọn **Nạp slide đang chọn**. Nhập thời lượng tối thiểu, mỗi câu thoại
-   trên một hàng và chọn file giọng nếu có. Bật phụ đề tự động nếu muốn, rồi chọn **Lưu cấu hình slide**.
-   Độ dài file giọng được PowerPoint đọc khi xuất; câu chưa có giọng được ước tính thời gian nhưng **không có tiếng**.
-3. Chọn một hình, chữ hoặc cả nhóm trên slide. Trong tab **Hình và mốc thời gian**, chọn **Nạp hình đang chọn**,
-   đặt vai trò và mốc hiện/ẩn rồi **Lưu mốc cho hình**. Mỗi mốc dùng số câu bắt đầu từ 1 **hoặc** mili giây tính
-   từ đầu slide; số câu 0/ô ms trống là đầu hoặc cuối slide. Mốc kết thúc theo câu nghĩa là ẩn ngay trước câu đó.
-   Ví dụ, đặt tư thế đầu **kết thúc trước câu 2** và tư thế kế **bắt đầu từ câu 2** để đổi tư thế theo thoại.
-   Vai trò chỉ giúp phân loại, không tự vẽ hay đổi tư thế. Hình có mốc sẽ hiện trong khoảng đó kể cả khi đang ẩn
-   trong Selection Pane; hình không có mốc giữ trạng thái hiển thị của slide.
-4. Lặp lại cho các cảnh rồi lưu bài trình chiếu bằng **Ctrl+S**: cấu hình của add-in được lưu trong slide và hình,
-   không tự ghi file PowerPoint. Nếu chuyển bài trình chiếu, mang theo các file giọng: đường dẫn được lưu tương đối
-   với bài đã lưu, hoặc tuyệt đối nếu chọn giọng trước khi lưu bài.
-5. Chọn **Xuất MP4**. Mặc định là 1080×1920 và 15 fps; các lựa chọn độ phân giải/FPS khác có trong cửa sổ.
-   PowerPoint có thể làm tròn kích thước, FPS và thời lượng thực tế; lựa chọn thử nhanh khoảng 270×480 có thể ra
-   268×480. Mức âm lượng giữ theo file gốc, không chuẩn hóa tự động. Kiểm tra video và các cảnh báo sau khi xuất.
-
-Mỗi trạng thái hiển thị phải dài ít nhất một khung hình, ví dụ tối thiểu 67 ms ở 15 fps. Nếu khoảng thời gian quá
-ngắn, hãy tăng thời lượng thoại/khoảng nghỉ hoặc chỉnh lại mốc bắt đầu và kết thúc của đối tượng.
-
-Thời lượng cảnh ít nhất bằng giá trị đã nhập và có thể dài hơn để đủ thoại. Mỗi slide tối đa 60 câu,
-bài trình chiếu tối đa 60 slide và 120 trạng thái hình. Không tạo khẩu hình. Slide ngang được thu vừa vào khung dọc
-với viền, **không tự bố trí lại**; muốn video dọc hợp lý, hãy tự thiết kế slide 9:16.
-
-Add-in xuất các trạng thái tĩnh theo mốc của Long Animation. **Animation và chuyển cảnh gốc của PowerPoint bị bỏ qua
-và được cảnh báo**; âm thanh/video nhúng, clip nền, đối tượng OLE và nội dung liên kết không được hỗ trợ và bị từ chối.
-Muốn dùng clip nền hiện tại phải dùng pipeline desktop/CLI bên dưới. Chỉ sử dụng hình, âm thanh hoặc video có quyền dùng.
-
-Nút **Hủy xuất** không dừng ngay bộ mã hóa của PowerPoint: nếu PowerPoint đang dựng, add-in chờ file tạm hoàn tất
-rồi bỏ kết quả, không ghi đè file đích. Giữ PowerPoint mở cho đến khi hủy xong. Nếu PowerPoint bị đóng đột ngột,
-dữ liệu tạm có thể còn trong thư mục `%TEMP%\LongAnimation-PowerPoint-...`.
-
-Nếu không thấy tab **Long Animation**, hãy đóng PowerPoint và chạy lại lệnh cài đặt. Sau đó kiểm tra
-**File → Options → Add-ins → Manage: COM Add-ins** hoặc **Disabled Items**; nếu add-in bị chính sách cơ quan vô
-hiệu hóa, hãy liên hệ bộ phận IT.
-
-### Gỡ cài đặt và debug
-
-Đóng PowerPoint rồi chạy:
+Ứng dụng Windows độc lập: không mở trình duyệt, không chạy server, không cần PowerPoint. Cần Windows,
+.NET SDK 10 để build/chạy từ mã nguồn (hoặc .NET 10 Desktop Runtime khi chạy bản đã build), FFmpeg để dựng video
+và Python + edge-tts để tạo giọng đọc:
 
 ```powershell
-.\tools\uninstall-powerpoint-addin.ps1
+winget install Gyan.FFmpeg
+python -m pip install edge-tts
+dotnet run --project src\Filmaker.App
 ```
 
-Script chỉ gỡ đăng ký của add-in hiện tại; các bản đã publish được giữ lại tại
-`%LOCALAPPDATA%\LongAnimation\PowerPointAddIn\releases` để tránh xóa nhầm dữ liệu. Có thể tự xóa các thư mục này sau
-khi gỡ cài đặt nếu không cần nữa.
-
-Để debug trong Rider, cài bản có symbol bằng `.\tools\install-powerpoint-addin.ps1 -Configuration Debug`, mở PowerPoint,
-rồi **Attach to Process** vào `POWERPNT.EXE` bằng debugger .NET. Đặt breakpoint tại `PowerPointAddIn.OpenEditor`,
-`PowerPointEditor.ExportAsync`, `PowerPointExporter.ExportAsync` hoặc `PowerPointNativePresentation.PrepareSlide`.
-Không có server riêng cần debug.
-
-## Ứng dụng desktop
-
-Cần Windows, .NET SDK 10 để build/chạy từ mã nguồn (hoặc .NET 10 Desktop Runtime khi chạy bản đã build)
-và FFmpeg như với CLI. Giao diện **Windows Forms thuần**, không cần WebView2 hay trình duyệt:
+Ứng dụng tự tìm thư mục `studio` cạnh mã nguồn; có thể chỉ định studio khác:
 
 ```powershell
-dotnet run --project src\LongAnimation.Desktop
+dotnet run --project src\Filmaker.App -- --studio "C:\duong-dan\studio"
 ```
 
-Ứng dụng gọi trực tiếp pipeline C# trong cùng tiến trình, **không khởi động server**. Đóng cửa sổ khi tác vụ đang chạy
-sẽ yêu cầu hủy và chờ tác vụ dừng. Dữ liệu không được tải lên mạng. Có thể chỉ định studio khác:
+Pipeline C# chạy ngay trong tiến trình của ứng dụng; chỉ `ffmpeg` và `edge-tts` là tiến trình con. Nhấn
+**Hướng dẫn sử dụng** để mở hướng dẫn trong ứng dụng. Chỉ chạy một tác vụ tại một thời điểm; đóng cửa sổ khi tác vụ
+đang chạy sẽ hủy tác vụ rồi mới đóng.
 
-```powershell
-dotnet run --project src\LongAnimation.Desktop -- --studio "C:\duong-dan\studio"
-```
+### Tab 1 — Kịch bản
 
-Nhấn **Hướng dẫn sử dụng** để mở hướng dẫn ngay trong ứng dụng.
+Sửa trực tiếp `story.json` của kịch bản đang chọn:
 
-1. Chọn story trong danh sách; dùng **Tải lại** nếu vừa thêm `story.json` vào studio.
-2. Kiểm tra studio hoặc story, rồi chọn **Tạo prompts** và **Xem prompts** để lấy hướng dẫn vẽ ảnh, thu giọng.
-3. Đặt ảnh/clip/giọng vào `assets/` theo hướng dẫn; thao tác này vẫn thực hiện bằng File Explorer.
-4. Chọn **Chỉnh timeline nhiều lớp** nếu muốn bố trí nền, nhân vật và chữ/đạo cụ theo thời gian. Hoặc chọn
-   **Tự ghép nhân vật và bối cảnh** để dùng cách ghép hình tĩnh cũ. Sau đó chọn **Dựng timeline** và **Render timeline**,
-   hoặc **Tạo video** để chạy cả hai bước. Có thể chọn ảnh tạm khi chưa đủ hình. Thoại chưa thu vẫn không có tiếng.
-5. Theo dõi nhật ký và cảnh báo; có thể yêu cầu hủy tác vụ đang chạy. Khi render thành công, chọn **Mở video**
-   hoặc **Mở thư mục video**. Mỗi lần render ghi đè file MP4 đích nếu đã tồn tại.
+- Danh sách scene: **Thêm**, **Xóa**, đổi thứ tự. Scene mới nhận mã chưa dùng (`s11`, `s12`…).
+- **Cảnh và lời thoại**: mã scene, nhịp, góc máy, địa điểm và hành động (tiếng Anh, dùng cho prompt vẽ ảnh), chữ trên
+  màn hình, bối cảnh, chuyển động, chuyển cảnh, nhân vật/biểu cảm/tư thế/vị trí, và bảng lời thoại (người nói, lời,
+  phụ đề thay thế, cách đọc, tốc độ, khoảng nghỉ).
+- **Nhân vật theo câu** và **Nền, chữ và đạo cụ**: phần trình bày của chế độ nhiều lớp (xem bên dưới).
+- **Lưu kịch bản** kiểm tra dữ liệu theo schema và quy tắc studio trước khi ghi. Nếu còn lỗi, thông báo nêu vị trí lỗi
+  và file không thay đổi. Nếu `story.json` đã bị sửa bên ngoài sau khi mở, ứng dụng từ chối ghi đè: chọn **Tải lại**.
+- Kịch bản mới: sao chép một thư mục kịch bản có sẵn, đổi `id` trong `story.json` rồi chọn **Tải lại**.
+- Scene có nhiều nhân vật, `sfx`, `brief`, `cast`, `musicId` vẫn sửa trong JSON; ứng dụng giữ nguyên các trường đó.
 
-Mục **Dựng video** cho phép chọn nhạc, đường dẫn MP4, preset, CRF và giữ thư mục làm việc. Đường dẫn tương đối
-được tính từ thư mục chứa story; có thể nhập đường dẫn tuyệt đối. Chỉ chạy một tác vụ tại một thời điểm.
-Giao diện cho phép sửa phần trình bày của story và sao chép ảnh/clip được chọn vào story; các phần nội dung khác vẫn sửa trong JSON.
+Tên file ảnh và giọng bám theo mã scene và số thứ tự câu. Đổi mã scene hoặc đổi thứ tự câu thì cần đổi tên file tương ứng
+hoặc tạo lại giọng.
 
-### Timeline nhiều lớp
+### Tab 2 — Giọng đọc (edge-tts)
 
-Trong **Chỉnh timeline nhiều lớp**, bật chế độ và chọn FPS (mặc định 15). Chế độ này thay thế cách xử lý hình của
+- Chọn **giọng mặc định** và giọng riêng cho từng người nói (nhân vật trong `cast` hoặc `narrator`). Lựa chọn được lưu
+  vào `story.voice`. Để trống thì dùng giọng theo ngôn ngữ kịch bản: tiếng Việt là `vi-VN-NamMinhNeural` cho nhân vật
+  và `vi-VN-HoaiMyNeural` cho người dẫn chuyện. **Tải danh sách giọng** lấy toàn bộ giọng edge-tts hỗ trợ.
+- **Tạo giọng đọc + SRT** ghi `assets/voice/<scene>-<n>.mp3` và `<scene>-<n>.srt` cho từng câu. Tốc độ đọc lấy từ
+  `dialogue[].speed` (1.2 → `+20%`).
+- Chỉ câu **chưa có** hoặc **đã sửa** lời/giọng/tốc độ mới được tạo lại; `assets/voice/voice-manifest.json` ghi nhớ
+  những gì đã tạo. Chọn **Tạo lại cả các câu đã tạo** để làm lại toàn bộ.
+- File tự thu luôn được ưu tiên và **không bao giờ bị ghi đè**: `.wav` (hoặc định dạng ưu tiên hơn `.mp3`) cùng tên,
+  và mọi `.mp3` không do ứng dụng tạo. Muốn thay bằng giọng máy thì tự xóa file đó.
+- Lời thoại được gửi tới **dịch vụ giọng nói trực tuyến của Microsoft** nên cần kết nối mạng. Dịch vụ miễn phí đôi khi
+  đóng kết nối; ứng dụng tự thử lại tối đa 5 lần. Câu vẫn lỗi được báo trong nhật ký: bấm tạo lại sau ít phút.
+
+### Tab 3 — Dựng video
+
+1. **Kiểm tra studio / kịch bản**; sửa các dòng lỗi trong nhật ký.
+2. **Tạo prompts vẽ ảnh** rồi **Xem prompts**; đặt ảnh/clip vào `assets/` theo quy ước bên dưới (bằng File Explorer).
+3. Chọn **Tự ghép nhân vật và bối cảnh** hoặc **Dùng ảnh tạm** nếu chưa đủ hình; chọn nhạc, file MP4, preset, CRF.
+4. **Dựng timeline** rồi **Render timeline**, hoặc **Tạo video** để chạy cả hai bước. Kết quả là
+   `output/<story-id>.mp4` và phụ đề `output/<story-id>.srt` khớp thời gian với video. Render ghi đè file cũ.
+5. Khi xong, chọn **Mở video** hoặc **Mở thư mục video**.
+
+Kịch bản chưa lưu sẽ được hỏi lưu trước khi chạy tác vụ, vì pipeline đọc `story.json` trên đĩa.
+
+### Chế độ nhiều lớp
+
+Bật **Chế độ nhiều lớp** trong tab Kịch bản và chọn FPS (mặc định 15). Chế độ này thay thế cách xử lý hình của
 `--compose`/`--placeholders`; tắt nó để giữ cách dựng cũ. Mỗi scene hỗ trợ tối đa một nhân vật Long:
 
-1. Chọn nền màu, bối cảnh trong studio hoặc ảnh/clip được phép dùng. **Tự chọn** ưu tiên file nền đã chọn, rồi
-   `assets/clips/<scene>`, `assets/images/<scene>`, cuối cùng là bối cảnh studio. Ảnh/clip ngang được thu vừa khung dọc,
-   phần dư là màu nền, không cắt thẳng khung ngang. Tránh nền đã có Long nếu không muốn nhân vật bị lặp.
-2. Với từng câu thoại, để trống để kế thừa thiết lập scene hoặc chọn tư thế, biểu cảm, vị trí và ẩn/hiện. Mốc trống
-   tự bám thời lượng từng file giọng; mốc nhập tay tính bằng **mili giây từ đầu scene**. Thiếu giọng thì chỉ ước tính
-   thời lượng, không sinh giọng nói. Không tạo chuyển động khẩu hình.
-3. Thêm lớp chữ hoặc ảnh đạo cụ; chọn câu hoặc thời điểm bắt đầu/kết thúc, và hộp X/Y/rộng/cao theo tỉ lệ 0–1 của
-   khung 9:16. Với chữ, hộp xác định tâm đặt chữ, không giới hạn kích thước hay cắt chữ theo hộp. Có thể chỉnh
-   tiêu đề/màn kết thúc bằng trường chữ của scene cuối; cần tự kiểm tra bố cục sau khi render.
-4. Ảnh Long hiện trong suốt cả ở một số vùng bên trong mặt. **Khung trắng sau Long** là giải pháp tạm, không sửa alpha
-   ảnh gốc; có thể tắt nếu không cần. Cảnh cận mặt ưu tiên biểu cảm; ảnh toàn thân dùng biểu cảm có sẵn.
-5. **Lưu và đóng**, rồi **Dựng timeline** hoặc **Tạo video**. File ảnh/clip mới được sao chép vào `assets/layered/`
-   khi lưu; hủy không sao chép. Nếu story đã thay đổi bên ngoài, editor từ chối ghi đè. Timeline cũ không tự cập nhật.
+1. **Nền** (tab *Nền, chữ và đạo cụ*): màu đơn giản, bối cảnh trong studio hoặc ảnh/clip được phép dùng. **Tự chọn**
+   ưu tiên file nền đã chọn, rồi `assets/clips/<scene>`, `assets/images/<scene>`, cuối cùng là bối cảnh studio.
+   Ảnh/clip ngang được thu vừa khung dọc, phần dư là màu nền, không cắt thẳng khung ngang. Tránh nền đã có Long nếu
+   không muốn nhân vật bị lặp.
+2. **Nhân vật theo câu**: để trống để kế thừa thiết lập scene hoặc chọn tư thế, biểu cảm, vị trí và ẩn/hiện. Mốc trống
+   tự bám thời lượng từng file giọng; mốc nhập tay tính bằng **mili giây từ đầu scene**. Không tạo chuyển động khẩu hình.
+3. **Chữ và đạo cụ**: thêm lớp chữ hoặc ảnh; chọn câu hoặc thời điểm bắt đầu/kết thúc, và hộp X/Y/rộng/cao theo tỉ lệ
+   0–1 của khung 9:16. Với chữ, hộp xác định tâm đặt chữ, không cắt chữ theo hộp. Màn kết thúc dùng trường chữ của
+   scene cuối; cần tự kiểm tra bố cục sau khi render.
+4. Ảnh Long hiện trong suốt cả ở một số vùng bên trong mặt. **Khung trắng sau nhân vật** là giải pháp tạm, không sửa
+   alpha ảnh gốc; có thể tắt nếu không cần. Cảnh cận mặt ưu tiên biểu cảm; ảnh toàn thân dùng biểu cảm có sẵn.
+5. **Lưu kịch bản**, rồi dựng lại timeline. File ảnh/clip mới được sao chép vào `assets/layered/` khi lưu.
 
 ### Debug trong Rider
 
-Chọn project **LongAnimation.Desktop** làm cấu hình Run/Debug rồi chạy **Debug**. Đặt breakpoint trong
-`MainForm.RunActionAsync`, `StudioCommandRunner.ExecuteAsync`, `Commands`, `TimelineBuilder` hoặc `VideoRenderer`.
-Pipeline chạy trong tiến trình desktop, nên có thể bước qua mã C# trực tiếp, không cần debug server riêng.
+Mở `Filmaker.slnx`, chọn project **Filmaker.App** làm cấu hình Run/Debug rồi chạy **Debug**. Điểm đặt breakpoint hữu ích:
+`MainWindow.RunActionAsync`, `ScriptDocument.Save`, `VoiceGenerator.GenerateAsync`, `EdgeTtsClient.SynthesizeAsync`,
+`StudioCommandRunner.ExecuteAsync`, `TimelineBuilder`, `VideoRenderer`.
 
-### Web UI (tùy chọn, chạy riêng)
+## Cấu trúc mã nguồn
 
-Desktop không dùng Web UI. Nếu muốn dùng trình duyệt, chạy server độc lập:
+| Project | Vai trò |
+|---|---|
+| `Filmaker.Core` | Model, schema, quy tắc kiểm tra, dựng timeline. `Scripts/` là module kịch bản: `ScriptDocument` (đọc/sửa/kiểm tra/lưu `story.json`), `VoiceScript` (trích câu thoại và giọng), `SrtWriter`. |
+| `Filmaker.Media` | FFmpeg: đo media, ghép hình, phụ đề ASS, render, loudness. |
+| `Filmaker.Speech` | Wrapper edge-tts: `EdgeTtsCommand` (tìm edge-tts), `EdgeTtsClient` (tạo MP3 + SRT, danh sách giọng), `VoiceGenerator` (tạo giọng cho cả kịch bản). |
+| `Filmaker.Cli` | Dòng lệnh `filmaker`. |
+| `Filmaker.App` | Ứng dụng WPF. |
+| `Filmaker.Tests` | Kiểm thử tự động (`dotnet test Filmaker.slnx`). |
 
-```powershell
-dotnet run --project src\LongAnimation.Web
-```
+## Chạy filmaker
 
-Mở **http://127.0.0.1:5138** trong trình duyệt; nhấn Ctrl+C tại cửa sổ PowerShell để dừng server.
-Web UI có chức năng xem/tải MP4 sau khi render.
-
-Để mở studio khác hoặc đổi cổng khi chạy server web độc lập, truyền đường dẫn studio **tuyệt đối** và cổng sau `--`:
-
-```powershell
-dotnet run --project src\LongAnimation.Web -- --studio "C:\duong-dan\studio" --port 5139
-```
-
-Sau đó mở `http://127.0.0.1:5139`. Nếu không tìm thấy FFmpeg, xem mục **FFmpeg** bên dưới.
-
-## Chạy longanim
-
-Cần .NET SDK 10 và FFmpeg (`winget install Gyan.FFmpeg`).
+Cần .NET SDK 10, FFmpeg (`winget install Gyan.FFmpeg`) và, cho lệnh `voice`, Python + `python -m pip install edge-tts`.
 
 ```powershell
-dotnet build Solution1.slnx
-dotnet run --project src\LongAnimation.Cli -- help
-# hoặc gọi trực tiếp: src\LongAnimation.Cli\bin\Debug\net10.0\longanim.exe help
+dotnet build Filmaker.slnx
+dotnet run --project src\Filmaker.Cli -- help
+# hoặc gọi trực tiếp: src\Filmaker.Cli\bin\Debug\net10.0\filmaker.exe help
 ```
 
 | Lệnh | Việc làm |
 |---|---|
 | `validate [file\|thư-mục...]` | Kiểm tra schema + quy tắc của brand/character/story/timeline. `--no-file-check` bỏ qua kiểm tra file tham chiếu. |
 | `prompts <story.json>` | Ghi `prompts.md` và `prompts.json` cạnh story: prompt vẽ ảnh từng scene, kịch bản thu giọng, tên file cần đặt. |
+| `voice <story.json>` | Tạo `assets/voice/<scene>-<n>.mp3` và `.srt` cho từng câu thoại bằng edge-tts. `--overwrite` tạo lại cả câu đã tạo. File tự thu không bị ghi đè. |
 | `build-timeline <story.json>` | Ghép story + asset thành `timeline.json` (chưa render). |
-| `render <timeline.json>` | Dựng MP4 bằng FFmpeg và tự kiểm tra kết quả. |
+| `render <timeline.json>` | Dựng MP4 bằng FFmpeg, tự kiểm tra kết quả và ghi phụ đề `.srt` cạnh MP4. |
 | `produce <story.json>` | `build-timeline` rồi `render` trong một bước. |
 
 Tham số build: `--compose` (ghép nhân vật và nền), `--placeholders` (scene thiếu ảnh dùng thẻ storyboard tự vẽ),
@@ -197,18 +150,20 @@ Mã thoát: `0` thành công · `1` có lỗi · `2` sai cú pháp · `130` bị
 
 1. Tạo `studio/examples/<story-id>/story.json` (sao chép story mẫu `luong-di-dau-mat-roi`).
    `location` và `action` viết **tiếng Anh** (đi thẳng vào prompt vẽ ảnh); thoại, `onScreenText`, `caption` viết tiếng Việt.
-2. `longanim validate studio` — sửa hết lỗi; đọc kỹ cảnh báo.
-3. `longanim prompts studio/examples/<story-id>/story.json` — dùng `prompts.md` để vẽ ảnh và thu giọng.
-4. Đặt ảnh/clip/giọng vào `assets/` theo quy ước bên dưới.
-5. `longanim produce studio/examples/<story-id>/story.json` (thêm `--placeholders` khi chưa đủ ảnh, `--music <file>` nếu có nhạc).
-6. Xem `output/<story-id>.mp4` trên điện thoại; xử lý các dòng `cảnh báo` trong log.
+2. `filmaker validate studio` — sửa hết lỗi; đọc kỹ cảnh báo.
+3. `filmaker prompts studio/examples/<story-id>/story.json` — dùng `prompts.md` để vẽ ảnh (và thu giọng nếu tự thu).
+4. Đặt ảnh/clip vào `assets/` theo quy ước bên dưới; `filmaker voice studio/examples/<story-id>/story.json` để tạo
+   giọng đọc cho các câu chưa có giọng.
+5. `filmaker produce studio/examples/<story-id>/story.json` (thêm `--placeholders` khi chưa đủ ảnh, `--music <file>` nếu có nhạc).
+6. Xem `output/<story-id>.mp4` trên điện thoại; xử lý các dòng `cảnh báo` trong log. Phụ đề rời nằm ở
+   `output/<story-id>.srt` (phụ đề cũng đã được in sẵn vào hình).
 
 ### Tự ghép nhân vật và bối cảnh
 
 Trong ứng dụng chọn **Tự ghép nhân vật và bối cảnh**, hoặc chạy:
 
 ```powershell
-dotnet run --project src\LongAnimation.Cli -- produce studio\examples\luong-di-dau-mat-roi\story.json --compose
+dotnet run --project src\Filmaker.Cli -- produce studio\examples\luong-di-dau-mat-roi\story.json --compose
 ```
 
 Ảnh hoặc clip có sẵn của scene vẫn được ưu tiên. Với scene chưa có hình, công cụ chọn ảnh Long theo `camera`,
@@ -228,10 +183,10 @@ Không dùng `--placeholders` để che lỗi ghép cảnh: sửa thông tin ho�
 |---|---|---|
 | Clip video | `assets/clips/<scene>.mp4\|mov\|webm\|mkv` | Được ưu tiên hơn ảnh; phát nguyên bản (không áp motion). Clip ngắn hơn scene thì giữ khung cuối. |
 | Ảnh | `assets/images/<scene>.png\|jpg\|jpeg\|webp` | Nên đúng 1080×1920. Sai tỉ lệ sẽ bị cắt; ảnh nhỏ bị phóng to (có cảnh báo). |
-| Giọng | `assets/voice/<scene>-<n>.wav\|mp3\|m4a\|aac\|ogg\|flac` | `n` = thứ tự câu thoại trong scene, bắt đầu từ 1. |
+| Giọng | `assets/voice/<scene>-<n>.wav\|mp3\|m4a\|aac\|ogg\|flac` | `n` = thứ tự câu thoại trong scene, bắt đầu từ 1. Nhiều định dạng cùng tên thì lấy theo thứ tự này, nên `.wav` tự thu thắng `.mp3` do edge-tts tạo. |
 | Nhạc nền | `--music <file>` hoặc `musicId` trong `brand.audio.musicLibrary` | Tự lặp nếu ngắn hơn video; fade in/out và ducking theo brand. |
 
-Tên file không phân biệt hoa thường. Các thư mục sau do `longanim` tự sinh và không đưa vào git:
+Tên file không phân biệt hoa thường. Các thư mục sau do `filmaker` tự sinh và không đưa vào git:
 `assets/placeholders/`, `assets/composites/`, `assets/layered-generated/`, `assets/fonts/`, `assets/sfx/`,
 `assets/music/`, `prompts.md`, `prompts.json`, `output/`. File người dùng trong `assets/layered/` không bị bỏ qua.
 
@@ -271,21 +226,21 @@ Tên file không phân biệt hoa thường. Các thư mục sau do `longanim` t
 
 ## FFmpeg
 
-`longanim` tìm FFmpeg theo thứ tự: biến môi trường `LONGANIMATION_FFMPEG` (file `ffmpeg.exe` hoặc thư mục chứa nó)
+`filmaker` tìm FFmpeg theo thứ tự: biến môi trường `FILMAKER_FFMPEG` (file `ffmpeg.exe` hoặc thư mục chứa nó)
 → `PATH` → thư mục cài của winget. FFmpeg cần bản có libx264 và libass (bản `full_build` của Gyan có đủ).
 
 ## Kiểm thử
 
 ```powershell
-dotnet test tests\LongAnimation.Tests
+dotnet test tests\Filmaker.Tests
 ```
 
-Mất khoảng 1 phút vì có render thật. Các test cần FFmpeg (probe, thẻ placeholder, render, `produce` qua `longanim.exe`)
+Mất khoảng 1 phút vì có render thật. Các test cần FFmpeg (probe, thẻ placeholder, render, `produce` qua `filmaker.exe`)
 được báo `Skipped` nếu không tìm thấy FFmpeg theo thứ tự ở trên.
 
 ## Lưu ý khi repo nằm trong OneDrive
 
-OneDrive gắn thuộc tính ReadOnly cho thư mục đã đồng bộ; `longanim` tự xử lý khi dọn `.work-<id>/`. Render ghi nhiều file
+OneDrive gắn thuộc tính ReadOnly cho thư mục đã đồng bộ; `filmaker` tự xử lý khi dọn `.work-<id>/`. Render ghi nhiều file
 tạm nên sẽ nhanh hơn nếu tạm dừng đồng bộ hoặc dùng `--out` trỏ ra ngoài OneDrive.
 
 ## Còn ở dạng nháp — cần duyệt trước khi sản xuất thật

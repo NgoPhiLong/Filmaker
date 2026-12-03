@@ -1,0 +1,249 @@
+<Window x:Class="Filmaker.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Filmaker" Width="1440" Height="900" MinWidth="1100" MinHeight="700"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        Loaded="Window_Loaded" Closing="Window_Closing">
+    <DockPanel Margin="10">
+        <DockPanel DockPanel.Dock="Top">
+            <Button x:Name="ChooseStudioButton" Content="Chọn studio…" Click="ChooseStudio_Click"/>
+            <Button x:Name="ReloadButton" Content="Tải lại" Click="Reload_Click"/>
+            <Button x:Name="HelpButton" DockPanel.Dock="Right" Content="Hướng dẫn sử dụng" Margin="0,0,0,6" Click="Help_Click"/>
+            <Button x:Name="OpenStoryFolderButton" DockPanel.Dock="Right" Content="Mở thư mục kịch bản" Click="OpenStoryFolder_Click"/>
+            <TextBlock Text="Kịch bản:" Style="{StaticResource FieldLabel}" Margin="8,0,6,6"/>
+            <ComboBox x:Name="StoryBox" SelectionChanged="StoryBox_SelectionChanged"/>
+        </DockPanel>
+        <TextBlock x:Name="StudioLabel" DockPanel.Dock="Top" Style="{StaticResource Hint}"/>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <Button x:Name="CancelButton" DockPanel.Dock="Right" Content="Hủy tác vụ" Margin="8,0,0,0" IsEnabled="False" Click="Cancel_Click"/>
+            <ProgressBar x:Name="BusyBar" DockPanel.Dock="Right" Width="160" Height="14"/>
+            <TextBlock x:Name="StatusText" Text="Sẵn sàng" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="5*" MinWidth="620"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="2*" MinWidth="240"/>
+            </Grid.ColumnDefinitions>
+
+            <TabControl x:Name="MainTabs" SelectionChanged="MainTabs_SelectionChanged">
+                <TabItem x:Name="ScriptTab" Header="1. Kịch bản">
+                    <DockPanel x:Name="ScriptPanel" Margin="8">
+                        <WrapPanel DockPanel.Dock="Top">
+                            <TextBlock Text="Tiêu đề:" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TitleBox" Width="280" TextChanged="StoryField_Changed"/>
+                            <TextBlock Text="Thời lượng mục tiêu (giây):" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TargetDurationBox" Width="60" TextChanged="StoryField_Changed"/>
+                            <Button x:Name="SaveButton" Content="Lưu kịch bản" FontWeight="SemiBold" Click="Save_Click"/>
+                            <Button x:Name="RevertButton" Content="Bỏ thay đổi" Click="Revert_Click"/>
+                        </WrapPanel>
+                        <WrapPanel DockPanel.Dock="Top">
+                            <CheckBox x:Name="LayeredCheck" Content="Chế độ nhiều lớp" Click="StoryField_Changed"/>
+                            <CheckBox x:Name="BackplateCheck" Content="Khung trắng sau nhân vật" Click="StoryField_Changed"/>
+                            <TextBlock Text="FPS:" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="FpsBox" Width="70" SelectionChanged="StoryField_Changed"/>
+                        </WrapPanel>
+                        <TextBlock x:Name="ScriptError" DockPanel.Dock="Top" Foreground="Firebrick" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,0,0,6"/>
+                        <Grid x:Name="SceneEditor">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <DockPanel Margin="0,0,8,0">
+                                <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                                    <Button x:Name="AddSceneButton" Content="Thêm" Click="AddScene_Click"/>
+                                    <Button x:Name="RemoveSceneButton" Content="Xóa" Click="RemoveScene_Click"/>
+                                    <Button x:Name="SceneUpButton" Content="▲" ToolTip="Đưa scene lên" Click="SceneUp_Click"/>
+                                    <Button x:Name="SceneDownButton" Content="▼" ToolTip="Đưa scene xuống" Click="SceneDown_Click"/>
+                                </WrapPanel>
+                                <ListBox x:Name="SceneList" SelectionChanged="SceneList_SelectionChanged"/>
+                            </DockPanel>
+                            <TabControl x:Name="SceneTabs" Grid.Column="1" SelectionChanged="SceneTabs_SelectionChanged">
+                                <TabItem Header="Cảnh và lời thoại">
+                                    <DockPanel Margin="8">
+                                        <Grid DockPanel.Dock="Top">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Text="Mã scene:" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="SceneIdBox" Grid.Column="1" TextChanged="SceneField_Changed"/>
+                                            <TextBlock Grid.Column="2" Text="Nhịp:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="BeatBox" Grid.Column="3" SelectionChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="1" Text="Góc máy:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="CameraBox" Grid.Row="1" Grid.Column="1" SelectionChanged="SceneField_Changed"/>
+                                            <TextBlock Grid.Row="1" Grid.Column="2" Text="Thời lượng ước tính (giây):" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="EstimatedBox" Grid.Row="1" Grid.Column="3" TextChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="2" Text="Địa điểm (tiếng Anh):" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="LocationBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" TextChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="3" Text="Hành động (tiếng Anh):" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="ActionBox" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" TextWrapping="Wrap" AcceptsReturn="False"
+                                                     MinLines="2" MaxLines="3" VerticalContentAlignment="Top" TextChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="4" Text="Chữ trên màn hình:" Style="{StaticResource FieldLabel}"/>
+                                            <TextBox x:Name="OnScreenTextBox" Grid.Row="4" Grid.Column="1" TextChanged="SceneField_Changed"/>
+                                            <TextBlock Grid.Row="4" Grid.Column="2" Text="Bối cảnh:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="BackgroundIdBox" Grid.Row="4" Grid.Column="3" SelectionChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="5" Text="Chuyển động khung hình:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="MotionBox" Grid.Row="5" Grid.Column="1" SelectionChanged="SceneField_Changed"/>
+                                            <TextBlock Grid.Row="5" Grid.Column="2" Text="Chuyển cảnh vào:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="TransitionBox" Grid.Row="5" Grid.Column="3" SelectionChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="6" Text="Nhân vật:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="CharacterBox" Grid.Row="6" Grid.Column="1" SelectionChanged="CharacterBox_SelectionChanged"/>
+                                            <TextBlock Grid.Row="6" Grid.Column="2" Text="Biểu cảm:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="ExpressionBox" Grid.Row="6" Grid.Column="3" SelectionChanged="SceneField_Changed"/>
+
+                                            <TextBlock Grid.Row="7" Text="Tư thế:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="PoseBox" Grid.Row="7" Grid.Column="1" SelectionChanged="SceneField_Changed"/>
+                                            <TextBlock Grid.Row="7" Grid.Column="2" Text="Vị trí:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="PositionBox" Grid.Row="7" Grid.Column="3" SelectionChanged="SceneField_Changed"/>
+                                        </Grid>
+                                        <TextBlock x:Name="CharacterHint" DockPanel.Dock="Top" Style="{StaticResource Hint}" Visibility="Collapsed"
+                                                   Text="Scene này có nhiều nhân vật; danh sách nhân vật được giữ nguyên và chỉ sửa được trong story.json."/>
+                                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                                            <Button Content="Thêm câu" Click="AddLine_Click"/>
+                                            <Button Content="Xóa câu" Click="RemoveLine_Click"/>
+                                            <Button Content="▲" ToolTip="Đưa câu lên" Click="LineUp_Click"/>
+                                            <Button Content="▼" ToolTip="Đưa câu xuống" Click="LineDown_Click"/>
+                                            <TextBlock Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="6,0,0,6"
+                                                       Text="Tốc độ 0.5–2 (trống = 1). Nghỉ tính bằng giây. Đổi thứ tự câu thì nên tạo lại giọng."/>
+                                        </WrapPanel>
+                                        <DataGrid x:Name="DialogueGrid" CellEditEnding="SceneGrid_CellEditEnding"/>
+                                    </DockPanel>
+                                </TabItem>
+                                <TabItem x:Name="BeatTab" Header="Nhân vật theo câu">
+                                    <DockPanel Margin="8">
+                                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                                                   Text="Dùng trong chế độ nhiều lớp. Để trống để kế thừa thiết lập của scene. Mốc tính bằng mili giây từ đầu scene; để trống để tự căn theo câu thoại. Không có chuyển động khẩu hình."/>
+                                        <DataGrid x:Name="BeatGrid" CellEditEnding="SceneGrid_CellEditEnding"/>
+                                    </DockPanel>
+                                </TabItem>
+                                <TabItem Header="Nền, chữ và đạo cụ">
+                                    <DockPanel Margin="8">
+                                        <DockPanel DockPanel.Dock="Top">
+                                            <TextBlock Text="Nền:" Style="{StaticResource FieldLabel}"/>
+                                            <ComboBox x:Name="BackgroundModeBox" Width="150" SelectionChanged="SceneField_Changed"/>
+                                            <Button DockPanel.Dock="Right" Content="Bỏ file" Margin="0,0,0,6" Click="ClearBackground_Click"/>
+                                            <Button DockPanel.Dock="Right" Content="Chọn ảnh/clip…" Click="ChooseBackground_Click"/>
+                                            <TextBox x:Name="BackgroundPathBox" IsReadOnly="True" TextChanged="SceneField_Changed"/>
+                                        </DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                                                   Text="Chữ và ảnh đạo cụ: X, Y, rộng, cao là tỉ lệ 0–1 của khung dọc 9:16 (dùng dấu chấm thập phân). File được sao chép vào assets\layered khi lưu. Chỉ dùng media được phép sử dụng."/>
+                                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+                                            <Button Content="Thêm chữ" Click="AddText_Click"/>
+                                            <Button Content="Thêm ảnh…" Click="AddImage_Click"/>
+                                            <Button Content="Xóa lớp đang chọn" Click="RemoveElement_Click"/>
+                                        </WrapPanel>
+                                        <DataGrid x:Name="ElementGrid" CellEditEnding="SceneGrid_CellEditEnding"/>
+                                    </DockPanel>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="VoiceTab" Header="2. Giọng đọc">
+                    <DockPanel x:Name="VoicePanel" Margin="8">
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                                   Text="Giọng đọc được tạo bằng edge-tts: lời thoại được gửi tới dịch vụ giọng nói trực tuyến của Microsoft, nên cần kết nối mạng. Mỗi câu tạo một file MP3 và một file SRT trong assets\voice. File tự thu (wav, mp3…) không bao giờ bị ghi đè."/>
+                        <WrapPanel DockPanel.Dock="Top">
+                            <TextBlock Text="Giọng mặc định:" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="DefaultVoiceBox" Width="260" IsEditable="True"/>
+                            <Button x:Name="LoadVoicesButton" Content="Tải danh sách giọng" Click="LoadVoices_Click"/>
+                        </WrapPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                                   Text="Để trống: giọng mặc định theo ngôn ngữ của kịch bản (tiếng Việt: NamMinh cho nhân vật, HoaiMy cho người dẫn chuyện)."/>
+                        <DataGrid x:Name="SpeakerGrid" DockPanel.Dock="Top" MaxHeight="150" Margin="0,0,0,8" CellEditEnding="VoiceGrid_CellEditEnding"/>
+                        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                            <Button x:Name="GenerateVoiceButton" Content="Tạo giọng đọc + SRT" FontWeight="SemiBold" Click="GenerateVoice_Click"/>
+                            <CheckBox x:Name="OverwriteVoiceCheck" Content="Tạo lại cả các câu đã tạo"/>
+                            <Button x:Name="PlayVoiceButton" Content="Nghe câu đang chọn" Click="PlayVoice_Click"/>
+                            <Button x:Name="OpenVoiceFolderButton" Content="Mở thư mục giọng" Click="OpenVoiceFolder_Click"/>
+                        </WrapPanel>
+                        <DataGrid x:Name="VoiceGrid" IsReadOnly="True"/>
+                    </DockPanel>
+                </TabItem>
+
+                <TabItem x:Name="RenderTab" Header="3. Dựng video">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel x:Name="RenderPanel" Margin="8">
+                            <GroupBox Header="Kiểm tra và chuẩn bị" Padding="8" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <CheckBox x:Name="NoFileCheck" Content="Bỏ qua kiểm tra file tham chiếu"/>
+                                    <WrapPanel>
+                                        <Button x:Name="ValidateStudioButton" Content="Kiểm tra studio" Tag="validate-studio" Click="Action_Click"/>
+                                        <Button x:Name="ValidateStoryButton" Content="Kiểm tra kịch bản" Tag="validate-story" Click="Action_Click"/>
+                                        <Button x:Name="PromptsButton" Content="Tạo prompts vẽ ảnh" Tag="prompts" Click="Action_Click"/>
+                                        <Button x:Name="ShowPromptsButton" Content="Xem prompts" Click="ShowPrompts_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </GroupBox>
+                            <GroupBox Header="Dựng video" Padding="8">
+                                <StackPanel>
+                                    <CheckBox x:Name="ComposeCheck" Content="Tự ghép nhân vật và bối cảnh"/>
+                                    <CheckBox x:Name="PlaceholdersCheck" Content="Dùng ảnh tạm khi chưa có ảnh/clip"/>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Chế độ nhiều lớp (bật trong tab Kịch bản) ưu tiên hơn tự ghép và ảnh tạm. Câu chưa có giọng được ước tính thời lượng và không có tiếng."/>
+                                    <TextBlock Text="Nhạc nền (đường dẫn tuyệt đối hoặc tương đối với kịch bản)" Margin="0,0,0,3"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Chọn…" Margin="0,0,0,6" Click="ChooseMusic_Click"/>
+                                        <TextBox x:Name="MusicBox"/>
+                                    </DockPanel>
+                                    <TextBlock Text="MP4 xuất ra (để trống: output\&lt;mã-kịch-bản&gt;.mp4)" Margin="0,0,0,3"/>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Chọn…" Margin="0,0,0,6" Click="ChooseOutput_Click"/>
+                                        <TextBox x:Name="OutputBox"/>
+                                    </DockPanel>
+                                    <WrapPanel>
+                                        <TextBlock Text="Preset x264:" Style="{StaticResource FieldLabel}"/>
+                                        <ComboBox x:Name="PresetBox" Width="120"/>
+                                        <TextBlock Text="CRF (0–51, càng nhỏ càng nét):" Style="{StaticResource FieldLabel}"/>
+                                        <TextBox x:Name="CrfBox" Width="50" Text="18"/>
+                                        <CheckBox x:Name="KeepWorkCheck" Content="Giữ thư mục làm việc"/>
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button x:Name="BuildButton" Content="Dựng timeline" Tag="build-timeline" Click="Action_Click"/>
+                                        <Button x:Name="RenderButton" Content="Render timeline" Tag="render" Click="Action_Click"/>
+                                        <Button x:Name="ProduceButton" Content="Tạo video (MP4 + SRT)" Tag="produce" FontWeight="SemiBold" Click="Action_Click"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </GroupBox>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Text="Nhật ký" FontWeight="SemiBold" Margin="0,4,0,6"/>
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Button x:Name="OpenVideoButton" Content="Mở video" IsEnabled="False" Click="OpenVideo_Click"/>
+                    <Button x:Name="OpenVideoFolderButton" Content="Mở thư mục video" IsEnabled="False" Click="OpenVideoFolder_Click"/>
+                </WrapPanel>
+                <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas" FontSize="13" Margin="0"
+                         VerticalScrollBarVisibility="Auto"
+                         VerticalContentAlignment="Top" Background="#F5F5F5"/>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

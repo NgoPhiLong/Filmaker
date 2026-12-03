@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://long-animation.local/schemas/story.schema.json",
+  "$id": "https://filmaker.local/schemas/story.schema.json",
   "title": "Story",
   "description": "Script + storyboard for one short video. Scene ids are stable keys used for asset file names (assets/images/{sceneId}.png, assets/voice/{sceneId}-{line}.wav).",
   "type": "object",
@@ -43,6 +43,20 @@
     },
     "musicId": { "$ref": "#/$defs/key", "description": "Id from brand.audio.musicLibrary." },
     "notes": { "$ref": "#/$defs/text" },
+    "voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Text-to-speech voices used when voice files are generated (edge-tts).",
+      "properties": {
+        "default": { "$ref": "#/$defs/voiceName", "description": "Voice for speakers without their own entry." },
+        "speakers": {
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/slug" },
+          "additionalProperties": { "$ref": "#/$defs/voiceName" },
+          "description": "Cast character id or 'narrator' to voice name."
+        }
+      }
+    },
     "presentation": {
       "type": "object",
       "additionalProperties": false,
@@ -69,6 +83,7 @@
       "pattern": "^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*$"
     },
     "language": { "type": "string", "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$" },
+    "voiceName": { "type": "string", "maxLength": 80, "pattern": "^[a-z]{2,3}-[A-Z]{2}(?:-[A-Za-z0-9]+)+$" },
     "presentation": {
       "type": "object",
       "additionalProperties": false,

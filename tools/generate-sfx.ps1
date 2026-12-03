@@ -16,7 +16,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 function Resolve-Ffmpeg {
-    $configured = $env:LONGANIMATION_FFMPEG
+    $configured = $env:FILMAKER_FFMPEG
     if ($configured) {
         foreach ($candidate in @($configured, (Join-Path $configured 'ffmpeg.exe'), (Join-Path $configured 'bin\ffmpeg.exe'))) {
             if (Test-Path -LiteralPath $candidate -PathType Leaf) { return (Resolve-Path -LiteralPath $candidate).Path }
@@ -33,7 +33,7 @@ function Resolve-Ffmpeg {
         Select-Object -First 1
     if ($found) { return $found.FullName }
 
-    throw 'Không tìm thấy ffmpeg. Cài bằng: winget install Gyan.FFmpeg (hoặc đặt biến LONGANIMATION_FFMPEG).'
+    throw 'Không tìm thấy ffmpeg. Cài bằng: winget install Gyan.FFmpeg (hoặc đặt biến FILMAKER_FFMPEG).'
 }
 
 # Harmonic brass-like tone; $phase adds vibrato (phase modulation).

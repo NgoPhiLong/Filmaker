@@ -4,7 +4,7 @@ obj/
 riderModule.iml
 /_ReSharper.Caches/
 
-# longanim: generated per-story outputs (regenerate with build-timeline/render)
+# filmaker: generated per-story outputs (regenerate with build-timeline/render)
 **/output/
 studio/**/assets/placeholders/
 studio/**/assets/composites/

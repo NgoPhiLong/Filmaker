@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Filmaker.Core\Filmaker.Core.csproj" />
+    <ProjectReference Include="..\Filmaker.Media\Filmaker.Media.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Filmaker.Tests" />
+  </ItemGroup>
+
+</Project>

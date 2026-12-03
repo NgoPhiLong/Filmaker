@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://long-animation.local/schemas/timeline.schema.json",
+  "$id": "https://filmaker.local/schemas/timeline.schema.json",
   "title": "Timeline",
   "description": "Self-contained, render-ready edit decision list. All times are integer milliseconds; scene-internal times are relative to the scene start. Asset paths are relative to the folder that contains timeline.json.",
   "type": "object",

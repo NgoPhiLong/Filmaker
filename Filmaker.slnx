@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Filmaker.App/Filmaker.App.csproj" />
+    <Project Path="src/Filmaker.Cli/Filmaker.Cli.csproj" />
+    <Project Path="src/Filmaker.Core/Filmaker.Core.csproj" />
+    <Project Path="src/Filmaker.Media/Filmaker.Media.csproj" />
+    <Project Path="src/Filmaker.Speech/Filmaker.Speech.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Filmaker.Tests/Filmaker.Tests.csproj" />
+  </Folder>
+</Solution>

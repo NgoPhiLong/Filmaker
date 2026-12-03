@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://long-animation.local/schemas/brand.schema.json",
+  "$id": "https://filmaker.local/schemas/brand.schema.json",
   "title": "Brand bible",
   "description": "Channel-wide rules: video format, safe area, palette, fonts, caption styles, motion presets, transitions, audio levels, visual style and content guardrails.",
   "type": "object",
