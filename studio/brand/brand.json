@@ -10,6 +10,7 @@
     "minDurationSec": 30,
     "maxDurationSec": 90,
     "background": "#FFF8E7",
+    "containFill": "blur",
     "safeArea": { "top": 160, "bottom": 480, "left": 64, "right": 160 }
   },
   "palette": {
@@ -170,7 +171,8 @@
     "minSceneMs": 1200,
     "maxSceneMs": 8000,
     "maxHookMs": 3000,
-    "syllablesPerSecond": 4.2
+    "syllablesPerSecond": 4.2,
+    "layerAnimationMs": 350
   },
   "defaults": {
     "captionStyle": "main",

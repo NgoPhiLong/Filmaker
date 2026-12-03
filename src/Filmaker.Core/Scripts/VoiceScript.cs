@@ -19,6 +19,8 @@ public sealed record VoiceLine(
     public string AudioFile => AssetConventions.GeneratedVoiceFile(SceneId, LineNumber);
 
     public string SubtitleFile => AssetConventions.VoiceSubtitleFile(SceneId, LineNumber);
+
+    public string WordsFile => AssetConventions.VoiceWordsFile(SceneId, LineNumber);
 }
 
 /// <summary>Extracts the spoken lines of a story and resolves which voice reads each of them.</summary>

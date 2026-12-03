@@ -4,6 +4,9 @@ namespace Filmaker.Core.Models;
 
 public enum CaptionPosition { Bottom, Center, Top }
 
+/// <summary>What fills the empty bands around a contained (letterboxed) picture.</summary>
+public enum ContainFill { Blur, Color }
+
 public enum Easing { Linear, EaseIn, EaseOut, EaseInOut }
 
 public enum TransitionType
@@ -56,6 +59,9 @@ public sealed record BrandVideo
     public required double MaxDurationSec { get; init; }
     public required string Background { get; init; }
     public required SafeArea SafeArea { get; init; }
+
+    /// <summary>Defaults to <see cref="ContainFill.Blur"/>; <see cref="ContainFill.Color"/> pads with <see cref="Background"/>.</summary>
+    public ContainFill? ContainFill { get; init; }
 }
 
 public sealed record SafeArea
@@ -84,6 +90,8 @@ public sealed record BrandCaptionStyle
     public double? ShadowPx { get; init; }
     public string? ShadowColor { get; init; }
     public string? BackgroundColor { get; init; }
+    /// <summary>When set, words light up in this colour as they are spoken (karaoke), if word timings exist.</summary>
+    public string? HighlightColor { get; init; }
     public required CaptionPosition Position { get; init; }
     public required int MarginV { get; init; }
     public int? MarginL { get; init; }
@@ -179,6 +187,8 @@ public sealed record BrandTiming
     public required int MaxSceneMs { get; init; }
     public required int MaxHookMs { get; init; }
     public required double SyllablesPerSecond { get; init; }
+    /// <summary>Length of layer entrance/exit presets; <c>null</c> = 350 ms, 0 disables them.</summary>
+    public int? LayerAnimationMs { get; init; }
 }
 
 public sealed record BrandDefaults

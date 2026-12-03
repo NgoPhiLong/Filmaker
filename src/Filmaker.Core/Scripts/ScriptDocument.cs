@@ -1,5 +1,6 @@
 using System.Globalization;
 using Filmaker.Core.Json;
+using Filmaker.Core.Json.Migrations;
 using Filmaker.Core.Models;
 using Filmaker.Core.Studio;
 using Filmaker.Core.Validation;
@@ -51,9 +52,10 @@ public sealed class ScriptDocument
         var library = StudioLibrary.Load(root, report, checkFiles: false)
             ?? throw new ScriptException("Brand bible đang có lỗi nên chưa mở được kịch bản." + Describe(report), report);
         var text = File.ReadAllText(path);
-        var story = DocumentLoader.Parse<Story>(text, DocumentKind.Story, report.For(path))
+        var story = DocumentLoader.Parse<Story>(text, DocumentKind.Story, report.For(path), DocumentMigrator.Default, out var migrated)
             ?? throw new ScriptException("Kịch bản không đúng định dạng story.json." + Describe(report), report);
-        return new ScriptDocument(path, text, story, library);
+        // An upgraded older file is saved in the current format on the next save.
+        return new ScriptDocument(path, text, story, library) { IsDirty = migrated };
     }
 
     /// <summary>Schema and studio rules for the current in-memory story.</summary>

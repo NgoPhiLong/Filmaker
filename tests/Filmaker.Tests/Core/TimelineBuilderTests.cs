@@ -1,5 +1,7 @@
 using Filmaker.Core.Json;
 using Filmaker.Core.Models;
+using Filmaker.Core.Scripts;
+using Filmaker.Core.Text;
 using Filmaker.Core.Timelines;
 using Filmaker.Core.Validation;
 using Filmaker.Tests.TestSupport;
@@ -524,6 +526,108 @@ public sealed class TimelineBuilderTests
 
         Assert.NotNull(result);
         Assert.Equal("/scenes", Issues.AssertSingle(scenario.Report, "BUILD_DURATION_RANGE", Severity.Warning).Path);
+    }
+
+    [Theory]
+    [InlineData("match")]
+    [InlineData("stale")]
+    [InlineData("caption")]
+    public async Task BuildAsync_VoiceWordTimings_StartCaptionChunksWhenTheirWordsAreSpoken(string mode)
+    {
+        const string text = "Hôm qua chín giờ sáng lương về, tối nay đã hết sạch tiền rồi các bạn ạ.";
+        const string caption = "Hôm qua 9h sáng lương về, tối nay đã hết sạch tiền rồi!";
+        string[] spoken = ["Hôm", "qua", "chín", "giờ", "sáng", "lương", "về", "tối", "nay", "đã", "hết", "sạch", "tiền", "rồi", "các", "bạn", "ạ"];
+        using var scenario = new Scenario();
+        var line = TestData.Line(text) with { Caption = mode == "caption" ? caption : null };
+        var story = WithScene(TestData.CleanStory(), 1, s => s with { Dialogue = [line] });
+        scenario.AddImages(story);
+        scenario.AddFile("assets/voice/s01-1.wav");
+        scenario.AddFile("assets/voice/s02-1.mp3");
+        scenario.Probe.Overrides["s01-1.wav"] = Voice2000;
+        scenario.Probe.Overrides["s02-1.mp3"] = new MediaInfo(4500, null, null, false, true);
+        var audio = Path.Combine(scenario.StoryDirectory, "assets", "voice", "s02-1.mp3");
+        File.WriteAllText(VoiceWords.WordsPathFor(audio), VoiceWords.Serialize(new VoiceWordTimings
+        {
+            Version = VoiceWordTimings.CurrentVersion,
+            Voice = "vi-VN-HoaiMyNeural",
+            Rate = "+0%",
+            AudioSha256 = mode == "stale" ? "00" : VoiceWords.HashFile(audio),
+            Words = spoken.Select((w, i) => new SpokenWord(w, 100 + i * 250, 300 + i * 250)).ToList(),
+        }));
+
+        var result = await scenario.BuildAsync(story);
+
+        Issues.AssertNoErrors(scenario.Report);
+        var scene = result!.Timeline.Scenes[1];
+        var brand = scenario.Studio.Library.Brand;
+        var style = brand.CaptionStyles[brand.Defaults.CaptionStyle];
+        var chunks = CaptionSplitter.Split(mode == "caption" ? caption : text, style.MaxCharsPerLine, style.MaxLines);
+        Assert.True(chunks.Count >= 2);
+        Assert.Equal(chunks, scene.Captions.Select(c => c.Text));
+        Assert.Equal((150, scene.DurationMs), (scene.Captions[0].StartMs, scene.Captions[^1].EndMs));
+        var weights = chunks.Select(c => VietnameseText.VisibleLength(c.Replace('\n', ' '))).ToArray();
+        for (var c = 1; c < chunks.Count; c++)
+        {
+            var share = (double)weights[..c].Sum() / weights.Sum();
+            var expected = mode switch
+            {
+                "match" => 100 + chunks.Take(c).Sum(ch => ch.Split([' ', '\n']).Length) * 250,
+                "stale" => (int)Math.Round(4500 * share, MidpointRounding.AwayFromZero),
+                _ => 100 + (int)Math.Round((4300 - 100) * share, MidpointRounding.AwayFromZero),
+            };
+            Assert.Equal(150 + expected, scene.Captions[c].StartMs);
+            Assert.Equal(scene.Captions[c].StartMs, scene.Captions[c - 1].EndMs);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BuildAsync_HighlightStyle_CarriesWordTimingsIntoCaptions(bool highlight)
+    {
+        var brand = TestData.Brand();
+        var styleId = brand.Defaults.CaptionStyle;
+        brand = brand with
+        {
+            CaptionStyles = new Dictionary<string, BrandCaptionStyle>(brand.CaptionStyles)
+            {
+                [styleId] = brand.CaptionStyles[styleId] with { HighlightColor = highlight ? "#FFD60A" : null },
+            },
+        };
+        using var scenario = new Scenario(brand);
+        var story = TestData.CleanStory();
+        scenario.AddImages(story);
+        scenario.AddFile("assets/voice/s01-1.mp3");
+        scenario.Probe.Overrides["s01-1.mp3"] = Voice2000;
+        var audio = Path.Combine(scenario.StoryDirectory, "assets", "voice", "s01-1.mp3");
+        string[] spoken = ["Ủa", "lương", "mới", "về", "hôm", "qua", "mà"];
+        File.WriteAllText(VoiceWords.WordsPathFor(audio), VoiceWords.Serialize(new VoiceWordTimings
+        {
+            Version = VoiceWordTimings.CurrentVersion,
+            Voice = "vi-VN-HoaiMyNeural",
+            Rate = "+0%",
+            AudioSha256 = VoiceWords.HashFile(audio),
+            Words = spoken.Select((w, i) => new SpokenWord(w, 50 + i * 250, 250 + i * 250)).ToList(),
+        }));
+
+        var result = await scenario.BuildAsync(story);
+
+        Issues.AssertNoErrors(scenario.Report);
+        var timeline = result!.Timeline;
+        var caption = Assert.Single(timeline.Scenes[0].Captions);
+        Assert.Equal(highlight ? "#FFD60A" : null, timeline.CaptionStyles[styleId].HighlightColor);
+        if (!highlight)
+        {
+            Assert.Null(caption.Words);
+            return;
+        }
+
+        Assert.Equal(caption.Text.Split([' ', '\n']), caption.Words!.Select(w => w.Text));
+        Assert.Equal((200, 400), (caption.Words![0].StartMs, caption.Words[0].EndMs));
+        Assert.Equal((1700, 1900), (caption.Words[^1].StartMs, caption.Words[^1].EndMs));
+        var report = new ValidationReport();
+        TimelineRules.Check(timeline, scenario.StoryDirectory, report.For(null), checkFiles: false);
+        Issues.AssertNoIssues(report);
     }
 
     private static Story WithScene(Story story, int index, Func<StoryScene, StoryScene> change) =>

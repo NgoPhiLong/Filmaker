@@ -107,6 +107,8 @@ public sealed record PresentationBeat
     public string? Expression { get; init; }
     public StagePosition? Position { get; init; }
     public bool? Visible { get; init; }
+    public LayerEntrance? AnimateIn { get; init; }
+    public LayerExit? AnimateOut { get; init; }
 }
 
 public sealed record PresentationElement
@@ -120,7 +122,16 @@ public sealed record PresentationElement
     public required double Y { get; init; }
     public required double Width { get; init; }
     public required double Height { get; init; }
+    /// <summary><see cref="LayerEntrance.Move"/> is only meaningful for character beats.</summary>
+    public LayerEntrance? AnimateIn { get; init; }
+    public LayerExit? AnimateOut { get; init; }
 }
+
+/// <summary>Entrance preset of a layer; slides are named after the direction of motion.</summary>
+public enum LayerEntrance { Fade, SlideLeft, SlideRight, SlideUp, SlideDown, Pop, Move }
+
+/// <summary>Exit preset of a layer; slides are named after the direction of motion.</summary>
+public enum LayerExit { Fade, SlideLeft, SlideRight, SlideUp, SlideDown }
 
 public sealed record SceneCharacter
 {

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Filmaker.Core.Json;
 using Filmaker.Core.Models;
 using Filmaker.Core.Scripts;
 using Filmaker.Core.Studio;
@@ -37,7 +38,8 @@ public sealed record VoiceGenerationResult(IReadOnlyList<VoiceLineResult> Lines)
 }
 
 /// <summary>
-/// Turns the dialogue of a story into <c>assets/voice/{scene}-{n}.mp3</c> plus a per-line <c>.srt</c>.
+/// Turns the dialogue of a story into <c>assets/voice/{scene}-{n}.mp3</c> plus a per-line <c>.srt</c> and, when the
+/// synthesizer reports them, the spoken words with their times (<c>.words.json</c>, used to time captions).
 /// A manifest remembers what was generated, so edited lines are redone and recorded files are left alone.
 /// </summary>
 public sealed class VoiceGenerator(ISpeechSynthesizer synthesizer)
@@ -68,11 +70,19 @@ public sealed class VoiceGenerator(ISpeechSynthesizer synthesizer)
             cancellationToken.ThrowIfCancellationRequested();
             var line = lines[index];
             var result = Inspect(line, story, storyDirectory, manifest);
-            var replaceable = result.State is VoiceLineState.Missing or VoiceLineState.Stale
+            var wordsOnly = result.State is VoiceLineState.UpToDate && !overwrite && synthesizer.SupportsWordTimings
+                && VoiceWords.ReadMatching(AssetConventions.ToFullPath(storyDirectory, line.AudioFile)) is null;
+            var replaceable = wordsOnly
+                || result.State is VoiceLineState.Missing or VoiceLineState.Stale
                 || (overwrite && result.State is VoiceLineState.UpToDate);
             if (replaceable)
             {
-                result = await GenerateLineAsync(line, storyDirectory, manifest, cancellationToken).ConfigureAwait(false);
+                // A line made before word timings existed is redone so captions can follow the words; if that fails,
+                // the existing audio is still correct and the line stays up to date.
+                var generated = await GenerateLineAsync(line, storyDirectory, manifest, cancellationToken).ConfigureAwait(false);
+                result = wordsOnly && generated.State is VoiceLineState.Failed
+                    ? result with { Message = $"Chưa lấy được mốc thời gian từng từ: {generated.Message}" }
+                    : generated;
             }
 
             results.Add(result);
@@ -89,9 +99,10 @@ public sealed class VoiceGenerator(ISpeechSynthesizer synthesizer)
             return new VoiceLineResult(line, VoiceLineState.Failed, "Chưa chọn giọng cho người nói này.");
         }
 
+        SpeechResult speech;
         try
         {
-            await synthesizer.SynthesizeAsync(
+            speech = await synthesizer.SynthesizeAsync(
                 new SpeechRequest(line.Text, line.Voice, line.Rate),
                 AssetConventions.ToFullPath(storyDirectory, line.AudioFile),
                 AssetConventions.ToFullPath(storyDirectory, line.SubtitleFile),
@@ -104,7 +115,35 @@ public sealed class VoiceGenerator(ISpeechSynthesizer synthesizer)
 
         manifest[line.Key] = Fingerprint(line);
         SaveManifest(storyDirectory, manifest);
-        return new VoiceLineResult(line, VoiceLineState.Generated);
+        return new VoiceLineResult(line, VoiceLineState.Generated, SaveWords(line, storyDirectory, speech.Words));
+    }
+
+    /// <summary>Records the word times next to the new audio, or removes outdated ones. Returns a warning on failure.</summary>
+    private static string? SaveWords(VoiceLine line, string storyDirectory, IReadOnlyList<SpokenWord>? words)
+    {
+        var path = AssetConventions.ToFullPath(storyDirectory, line.WordsFile);
+        try
+        {
+            if (words is null)
+            {
+                File.Delete(path);
+                return null;
+            }
+
+            StudioJson.WriteFile(path, new VoiceWordTimings
+            {
+                Version = VoiceWordTimings.CurrentVersion,
+                Voice = line.Voice!,
+                Rate = line.Rate,
+                AudioSha256 = VoiceWords.HashFile(AssetConventions.ToFullPath(storyDirectory, line.AudioFile)),
+                Words = words,
+            });
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return $"Không ghi được mốc thời gian từng từ: {ex.Message}";
+        }
     }
 
     private static VoiceLineResult Inspect(VoiceLine line, Story story, string storyDirectory, Dictionary<string, string> manifest)

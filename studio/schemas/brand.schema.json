@@ -37,6 +37,10 @@
         "minDurationSec": { "type": "number", "minimum": 1, "maximum": 600 },
         "maxDurationSec": { "type": "number", "minimum": 1, "maximum": 600 },
         "background": { "$ref": "#/$defs/color" },
+        "containFill": {
+          "enum": ["blur", "color"],
+          "description": "Fill around letterboxed (contained) backgrounds: a blurred copy of the picture (default) or the flat background color."
+        },
         "safeArea": {
           "type": "object",
           "additionalProperties": false,
@@ -159,7 +163,8 @@
         "minSceneMs": { "type": "integer", "minimum": 300, "maximum": 60000 },
         "maxSceneMs": { "type": "integer", "minimum": 300, "maximum": 60000 },
         "maxHookMs": { "type": "integer", "minimum": 500, "maximum": 60000 },
-        "syllablesPerSecond": { "type": "number", "minimum": 1, "maximum": 10, "description": "Speaking rate used to estimate dialogue length before real voice files exist." }
+        "syllablesPerSecond": { "type": "number", "minimum": 1, "maximum": 10, "description": "Speaking rate used to estimate dialogue length before real voice files exist." },
+        "layerAnimationMs": { "type": "integer", "minimum": 0, "maximum": 3000, "description": "Length of layer entrance/exit presets (animateIn/animateOut); default 350, 0 disables them." }
       }
     },
     "defaults": {
@@ -208,6 +213,10 @@
         "shadowPx": { "type": "number", "minimum": 0, "maximum": 30 },
         "shadowColor": { "$ref": "#/$defs/color" },
         "backgroundColor": { "$ref": "#/$defs/color", "description": "When set, captions are drawn on an opaque box." },
+        "highlightColor": {
+          "$ref": "#/$defs/color",
+          "description": "Karaoke: each word changes to this colour while it is spoken. Needs word timings from generated voices (*.words.json); other captions stay plain."
+        },
         "position": { "enum": ["bottom", "center", "top"] },
         "marginV": { "type": "integer", "minimum": 0, "maximum": 4000 },
         "marginL": { "type": "integer", "minimum": 0, "maximum": 4000 },

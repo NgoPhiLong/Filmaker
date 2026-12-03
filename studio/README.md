@@ -67,6 +67,10 @@ hoặc tạo lại giọng.
   và `vi-VN-HoaiMyNeural` cho người dẫn chuyện. **Tải danh sách giọng** lấy toàn bộ giọng edge-tts hỗ trợ.
 - **Tạo giọng đọc + SRT** ghi `assets/voice/<scene>-<n>.mp3` và `<scene>-<n>.srt` cho từng câu. Tốc độ đọc lấy từ
   `dialogue[].speed` (1.2 → `+20%`).
+- Với edge-tts ≥ 7 chạy được bằng Python, ứng dụng ghi thêm `<scene>-<n>.words.json`: mốc thời gian từng từ do dịch
+  vụ trả về, gắn với mã băm của file MP3. File này giúp phụ đề hiện đúng lúc từ được đọc và tô màu karaoke (xem
+  **Phụ đề**). Không tìm được Python có module `edge_tts` thì vẫn tạo MP3 + SRT như cũ, kèm cảnh báo. Khi lấy được mốc
+  từng từ, câu do máy tạo trước đây mà chưa có `.words.json` hợp lệ cũng được tạo lại.
 - Chỉ câu **chưa có** hoặc **đã sửa** lời/giọng/tốc độ mới được tạo lại; `assets/voice/voice-manifest.json` ghi nhớ
   những gì đã tạo. Chọn **Tạo lại cả các câu đã tạo** để làm lại toàn bộ.
 - File tự thu luôn được ưu tiên và **không bao giờ bị ghi đè**: `.wav` (hoặc định dạng ưu tiên hơn `.mp3`) cùng tên,
@@ -92,7 +96,8 @@ Bật **Chế độ nhiều lớp** trong tab Kịch bản và chọn FPS (mặc
 
 1. **Nền** (tab *Nền, chữ và đạo cụ*): màu đơn giản, bối cảnh trong studio hoặc ảnh/clip được phép dùng. **Tự chọn**
    ưu tiên file nền đã chọn, rồi `assets/clips/<scene>`, `assets/images/<scene>`, cuối cùng là bối cảnh studio.
-   Ảnh/clip ngang được thu vừa khung dọc, phần dư là màu nền, không cắt thẳng khung ngang. Tránh nền đã có Long nếu
+   Ảnh/clip ngang được thu vừa khung dọc, không cắt thẳng khung ngang; phần dư phía trên/dưới là bản mờ của chính
+   hình đó (`brand.video.containFill: "blur"`, mặc định) hoặc màu nền (`"color"`). Tránh nền đã có Long nếu
    không muốn nhân vật bị lặp.
 2. **Nhân vật theo câu**: để trống để kế thừa thiết lập scene hoặc chọn tư thế, biểu cảm, vị trí và ẩn/hiện. Mốc trống
    tự bám thời lượng từng file giọng; mốc nhập tay tính bằng **mili giây từ đầu scene**. Không tạo chuyển động khẩu hình.
@@ -101,7 +106,19 @@ Bật **Chế độ nhiều lớp** trong tab Kịch bản và chọn FPS (mặc
    scene cuối; cần tự kiểm tra bố cục sau khi render.
 4. Ảnh Long hiện trong suốt cả ở một số vùng bên trong mặt. **Khung trắng sau nhân vật** là giải pháp tạm, không sửa
    alpha ảnh gốc; có thể tắt nếu không cần. Cảnh cận mặt ưu tiên biểu cảm; ảnh toàn thân dùng biểu cảm có sẵn.
-5. **Lưu kịch bản**, rồi dựng lại timeline. File ảnh/clip mới được sao chép vào `assets/layered/` khi lưu.
+5. **Chuyển động vào/ra** (cột *Vào* và *Ra* ở cả hai bảng; JSON: `animateIn`/`animateOut` của `beats[]` và
+   `elements[]`): mờ dần (`fade`), trượt sang trái/phải/lên/xuống (`slide_left`… — tên là hướng chuyển động, ví dụ
+   `slide_left` vào từ bên phải và ra về bên trái), phóng to (`pop`, chỉ khi vào) và di chuyển (`move`, chỉ cho nhân
+   vật: trượt từ vị trí của câu trước). Để trống là xuất hiện/biến mất ngay. Thời lượng lấy từ
+   `brand.timing.layerAnimationMs` (mặc định 350 ms; `0` tắt toàn bộ). Khi dựng timeline, preset được đổi thành
+   keyframe `animation: { x, y, scale, opacity }` trên lớp (x/y là độ lệch theo tỉ lệ khung, `atMs` tính từ đầu lớp,
+   có `easing`); có thể sửa tay trong `timeline.json` rồi render lại.
+
+   ```json
+   "beats": [{ "line": 2, "position": "left", "animateIn": "move", "animateOut": "slide_left" }],
+   "elements": [{ "text": "Ý chính", "line": 2, "x": 0.1, "y": 0.1, "width": 0.8, "height": 0.1, "animateIn": "slide_up", "animateOut": "fade" }]
+   ```
+6. **Lưu kịch bản**, rồi dựng lại timeline. File ảnh/clip mới được sao chép vào `assets/layered/` khi lưu.
 
 ### Debug trong Rider
 
@@ -183,7 +200,7 @@ Không dùng `--placeholders` để che lỗi ghép cảnh: sửa thông tin ho�
 |---|---|---|
 | Clip video | `assets/clips/<scene>.mp4\|mov\|webm\|mkv` | Được ưu tiên hơn ảnh; phát nguyên bản (không áp motion). Clip ngắn hơn scene thì giữ khung cuối. |
 | Ảnh | `assets/images/<scene>.png\|jpg\|jpeg\|webp` | Nên đúng 1080×1920. Sai tỉ lệ sẽ bị cắt; ảnh nhỏ bị phóng to (có cảnh báo). |
-| Giọng | `assets/voice/<scene>-<n>.wav\|mp3\|m4a\|aac\|ogg\|flac` | `n` = thứ tự câu thoại trong scene, bắt đầu từ 1. Nhiều định dạng cùng tên thì lấy theo thứ tự này, nên `.wav` tự thu thắng `.mp3` do edge-tts tạo. |
+| Giọng | `assets/voice/<scene>-<n>.wav\|mp3\|m4a\|aac\|ogg\|flac` | `n` = thứ tự câu thoại trong scene, bắt đầu từ 1. Nhiều định dạng cùng tên thì lấy theo thứ tự này, nên `.wav` tự thu thắng `.mp3` do edge-tts tạo. `<scene>-<n>.words.json` (do `voice` tạo) chỉ được dùng khi khớp đúng file giọng được chọn. |
 | Nhạc nền | `--music <file>` hoặc `musicId` trong `brand.audio.musicLibrary` | Tự lặp nếu ngắn hơn video; fade in/out và ducking theo brand. |
 
 Tên file không phân biệt hoa thường. Các thư mục sau do `filmaker` tự sinh và không đưa vào git:
@@ -201,8 +218,12 @@ Tên file không phân biệt hoa thường. Các thư mục sau do `filmaker` t
 ### Phụ đề
 
 - Phụ đề lấy từ `dialogue[].text`, tự chia đoạn ≤ `maxLines` dòng × `maxCharsPerLine` ký tự, ưu tiên ngắt sau dấu câu.
+- Có `.words.json` khớp file giọng: mỗi đoạn hiện đúng lúc từ đầu tiên của nó được đọc (tối thiểu ~500 ms/đoạn).
+  Không có thì thời lượng câu được chia theo số ký tự như trước.
 - `dialogue[].caption` ghi đè chữ hiển thị khi chữ đọc khác chữ viết, ví dụ đọc “Ba trăm hai mươi nghìn.” nhưng hiện
-  `"caption": "320.000 đồng."`. Không hỗ trợ xuống dòng thủ công.
+  `"caption": "320.000 đồng."`. Khi đó chỉ mốc từ đầu/cuối được dùng để bỏ khoảng lặng. Không hỗ trợ xuống dòng thủ công.
+- **Karaoke** (mặc định tắt): thêm `"highlightColor": "#FFD23F"` vào một kiểu trong `brand.captionStyles`. Từng từ
+  chuyển sang màu đó khi được đọc (ASS `\kf`). Chỉ áp dụng cho đoạn có mốc từng từ; đoạn khác hiện như thường.
 - `onScreenText` hiện ở đầu khung với kiểu `title` (chữ hoa).
 
 ## Âm thanh
@@ -223,6 +244,18 @@ Tên file không phân biệt hoa thường. Các thư mục sau do `filmaker` t
   `license`. Mục chưa có `file` vẫn dùng được trong story nhưng bị bỏ qua khi dựng (có cảnh báo).
 - Thêm nhân vật: `characters/<id>/character.json` (id trùng tên thư mục), khai báo biểu cảm/tư thế, thêm ảnh tham chiếu
   vào `reference/`, duyệt xong thì đổi `status` thành `approved`.
+
+## Tiến hóa schema
+
+Mọi file JSON có `schemaVersion` (hiện là `1` cho brand, character, story, timeline). Khi đọc, file cũ hơn được nâng
+cấp qua chuỗi migration trong `src/Filmaker.Core/Json/Migrations/` trước khi kiểm tra schema; file mới hơn bản
+`filmaker` đang chạy bị từ chối (`SCHEMA_VERSION_NEWER`) thay vì đọc sai. Ứng dụng luôn ghi lại phiên bản hiện tại.
+
+Quy tắc khi sửa schema:
+
+- Ưu tiên **thêm trường optional** với hành vi mặc định như cũ: không cần nâng phiên bản.
+- Chỉ khi buộc phải đổi tên, đổi kiểu hoặc đổi ý nghĩa một trường: nâng `schemaVersion` của loại file đó (schema
+  `maximum` và `CurrentVersions`), thêm một `IDocumentMigration` từ bản cũ sang bản mới, kèm test migrate file cũ.
 
 ## FFmpeg
 

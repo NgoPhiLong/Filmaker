@@ -263,6 +263,9 @@ public static class StoryRules
             {
                 sink.Error("STORY_LAYER_BOUNDS", itemPath, "Vị trí và kích thước của lớp phải nằm trong khung hình.");
             }
+
+            if (element.AnimateIn == LayerEntrance.Move)
+                sink.Error("STORY_LAYER_ANIMATION", $"{itemPath}/animateIn", "'move' chỉ dùng cho nhân vật (beats), không dùng cho lớp bổ sung.");
         }
     }
 }

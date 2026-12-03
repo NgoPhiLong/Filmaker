@@ -117,8 +117,8 @@ public static class FilterGraphBuilder
             var frames = frame.SegmentFrames;
             graph.Append(CultureInfo.InvariantCulture, $"[{i}:v]");
             graph.Append(visualTypes[i] == AssetType.Video
-                ? ClipChain(canvas, scene.Visual.Fit, frames)
-                : StillChain(canvas, scene.Visual.Fit, scene.Visual.Motion, frames));
+                ? ClipChain(canvas, scene.Visual.Fit, frames, $"v{i}")
+                : StillChain(canvas, scene.Visual.Fit, scene.Visual.Motion, frames, $"v{i}"));
             var overlays = scene.Overlays ?? [];
             if (overlays.Count == 0)
             {
@@ -153,6 +153,21 @@ public static class FilterGraphBuilder
                 var width = Math.Max(1, (int)Math.Round(canvas.Width * overlay.Width, MidpointRounding.AwayFromZero));
                 var height = Math.Max(1, (int)Math.Round(canvas.Height * overlay.Height, MidpointRounding.AwayFromZero));
                 var enabled = $"gte(n,{start})*lt(n,{end})";
+                var source = overlaySources[overlay.AssetId].Dequeue();
+                var image = $"v{i}_image{j}";
+                var joined = j == overlays.Count - 1 ? $"v{i}" : $"v{i}_layer{j}";
+                if (overlay.Animation is { } animation)
+                {
+                    int KeyFrame(int atMs) => ToFrame(scene.StartMs + overlay.StartMs + atMs, f) - frame.Start + frame.Lead;
+                    var layer = AnimatedLayer(source, image, $"v{i}_l{j}", animation, KeyFrame, canvas, width, height, frames, overlay.WhiteBackplate == true,
+                        $"Lớp '{overlay.AssetId}' trong scene '{scene.Id}'");
+                    graph.Append(layer.Chain);
+                    graph.Append(CultureInfo.InvariantCulture,
+                        $"[{currentScene}][{image}]overlay=x='{x}+({width}-w)/2{layer.OffsetX}':y='{y}+({height}-h)/2{layer.OffsetY}':shortest=1:enable='{enabled}':format=auto,format=yuv420p[{joined}];\n");
+                    currentScene = joined;
+                    continue;
+                }
+
                 if (overlay.WhiteBackplate == true)
                 {
                     var plate = $"v{i}_plate{j}";
@@ -161,9 +176,6 @@ public static class FilterGraphBuilder
                     currentScene = plate;
                 }
 
-                var source = overlaySources[overlay.AssetId].Dequeue();
-                var image = $"v{i}_image{j}";
-                var joined = j == overlays.Count - 1 ? $"v{i}" : $"v{i}_layer{j}";
                 graph.Append(CultureInfo.InvariantCulture,
                     $"[{source}]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,setsar=1,loop=loop={frames - 1}:size=1:start=0,setpts=N/{f}/TB,settb=1/{f}[{image}];\n");
                 graph.Append(CultureInfo.InvariantCulture,
@@ -209,30 +221,52 @@ public static class FilterGraphBuilder
         return graph.ToString();
     }
 
-    internal static string StillChain(TimelineCanvas canvas, VisualFit fit, MotionPreset? motion, int frames)
+    /// <param name="label">Unique prefix for the intermediate pads a blurred fill needs.</param>
+    internal static string StillChain(TimelineCanvas canvas, VisualFit fit, MotionPreset? motion, int frames, string label)
     {
         int w = canvas.Width, h = canvas.Height, f = canvas.Fps;
         var chain = new StringBuilder();
-        chain.Append(FitChain(canvas, fit, 2 * w, 2 * h));
+        chain.Append(FitChain(canvas, fit, 2 * w, 2 * h, label));
         chain.Append(CultureInfo.InvariantCulture, $",format=yuv420p,loop=loop={frames - 1}:size=1:start=0,setpts=N/{f}/TB,");
         var (z, x, y) = ZoompanExpressions(motion ?? StaticMotion, frames, f);
         chain.Append(CultureInfo.InvariantCulture, $"zoompan=z='{z}':x='{x}':y='{y}':d=1:s={w}x{h}:fps={f},setsar=1,format=yuv420p,settb=1/{f}");
         return chain.ToString();
     }
 
-    internal static string ClipChain(TimelineCanvas canvas, VisualFit fit, int frames)
+    internal static string ClipChain(TimelineCanvas canvas, VisualFit fit, int frames, string label)
     {
         var f = canvas.Fps;
         return string.Create(CultureInfo.InvariantCulture,
-            $"fps={f},{FitChain(canvas, fit, canvas.Width, canvas.Height)},format=yuv420p,trim=end_frame={frames},setpts=PTS-STARTPTS,"
+            $"fps={f},{FitChain(canvas, fit, canvas.Width, canvas.Height, label)},format=yuv420p,trim=end_frame={frames},setpts=PTS-STARTPTS,"
             + $"tpad=stop={frames}:stop_mode=clone,trim=end_frame={frames},setpts=PTS-STARTPTS,settb=1/{f},setpts=N/{f}/TB");
     }
 
-    private static string FitChain(TimelineCanvas canvas, VisualFit fit, int width, int height) => fit == VisualFit.Contain
-        ? string.Create(CultureInfo.InvariantCulture,
-            $"scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color={FfmpegColor(canvas.Background)},setsar=1")
-        : string.Create(CultureInfo.InvariantCulture,
-            $"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height},setsar=1");
+    private static string FitChain(TimelineCanvas canvas, VisualFit fit, int width, int height, string label) => fit switch
+    {
+        VisualFit.Contain => string.Create(CultureInfo.InvariantCulture,
+            $"scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color={FfmpegColor(canvas.Background)},setsar=1"),
+        VisualFit.ContainBlur => BlurFillChain(width, height, label),
+        _ => string.Create(CultureInfo.InvariantCulture,
+            $"scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,crop={width}:{height},setsar=1"),
+    };
+
+    /// <summary>
+    /// Contained picture over a darkened, blurred cover-crop of itself. The fill is blurred at quarter size
+    /// (cheap even for clips) with a sigma proportional to that size, so the look does not depend on resolution.
+    /// </summary>
+    internal static string BlurFillChain(int width, int height, string label)
+    {
+        var fillWidth = Math.Max(2, width / 8 * 2);
+        var fillHeight = Math.Max(2, height / 8 * 2);
+        var sigma = Number(Math.Max(1, Math.Min(fillWidth, fillHeight) / 27.0), "0.#");
+        string fill = $"{label}_fill", picture = $"{label}_fit";
+        return string.Create(CultureInfo.InvariantCulture,
+            $"split=2[{fill}_in][{picture}_in];\n"
+            + $"[{fill}_in]scale={fillWidth}:{fillHeight}:force_original_aspect_ratio=increase:flags=bilinear,crop={fillWidth}:{fillHeight},"
+            + $"gblur=sigma={sigma},eq=brightness=-0.08,scale={width}:{height}:flags=bicubic,setsar=1[{fill}];\n"
+            + $"[{picture}_in]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1[{picture}];\n"
+            + $"[{fill}][{picture}]overlay=x=(W-w)/2:y=(H-h)/2,setsar=1");
+    }
 
     private static readonly MotionPreset StaticMotion = new()
     {
@@ -246,13 +280,7 @@ public static class FilterGraphBuilder
     {
         motion = MotionMath.Clamp(motion);
         var progress = $"min(on/{Math.Max(frames - 1, 1)},1)";
-        var eased = motion.Easing switch
-        {
-            Easing.EaseIn => $"pow({progress},2)",
-            Easing.EaseOut => $"(1-pow(1-{progress},2))",
-            Easing.EaseInOut => $"(1-cos(PI*{progress}))/2",
-            _ => progress,
-        };
+        var eased = EaseExpression(motion.Easing, progress);
 
         string Lerp(double from, double to) =>
             Math.Abs(to - from) < 1e-9 ? Number(from) : $"({Number(from)}+({Number(to - from)})*{eased})";
@@ -272,6 +300,95 @@ public static class FilterGraphBuilder
         return (zoom,
             $"clip({centerX}*iw-iw/zoom/2{shakeX},0,iw-iw/zoom)",
             $"clip({centerY}*ih-ih/zoom/2{shakeY},0,ih-ih/zoom)");
+    }
+
+    /// <summary>FFmpeg form of <see cref="LayerAnimations.Ease"/> for a progress expression in [0, 1].</summary>
+    internal static string EaseExpression(Easing? easing, string progress) => easing switch
+    {
+        Easing.EaseIn => $"pow({progress},2)",
+        Easing.EaseOut => $"(1-pow(1-{progress},2))",
+        Easing.EaseInOut => $"(1-cos(PI*{progress}))/2",
+        _ => progress,
+    };
+
+    internal sealed record AnimatedLayerChain(string Chain, string OffsetX, string OffsetY);
+
+    /// <summary>
+    /// Filters for a keyframed still layer: the picture (on its white plate, so the plate moves with it) is looped
+    /// over the segment, scaled per frame and faded through its alpha; the returned offsets are appended to the
+    /// overlay position. <paramref name="keyFrame"/> maps a time from the layer start to a segment frame.
+    /// </summary>
+    internal static AnimatedLayerChain AnimatedLayer(
+        string source, string output, string label, LayerAnimation animation, Func<int, int> keyFrame,
+        TimelineCanvas canvas, int width, int height, int frames, bool whitePlate, string name)
+    {
+        var fps = canvas.Fps;
+        var chain = new StringBuilder();
+        var fit = $"scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,setsar=1";
+        if (whitePlate)
+        {
+            chain.Append(CultureInfo.InvariantCulture, $"[{source}]{fit}[{label}_picture];\n");
+            chain.Append(CultureInfo.InvariantCulture, $"color=c=white:s={width}x{height}:r={fps},format=rgba,trim=end_frame=1,setsar=1[{label}_plate];\n");
+            chain.Append(CultureInfo.InvariantCulture, $"[{label}_plate][{label}_picture]overlay=x=(W-w)/2:y=(H-h)/2:format=rgb,format=rgba");
+        }
+        else
+        {
+            chain.Append(CultureInfo.InvariantCulture, $"[{source}]{fit}");
+        }
+
+        chain.Append(CultureInfo.InvariantCulture, $",loop=loop={frames - 1}:size=1:start=0,setpts=N/{fps}/TB,settb=1/{fps}");
+
+        // Fades go first: fade cannot follow a per-frame size change (overlay can).
+        if (animation.Opacity is { Count: > 0 } opacity)
+        {
+            if (LayerAnimations.OpacityProblem(opacity) is { } problem)
+            {
+                throw new RenderException($"{name}: {problem}");
+            }
+
+            var (fadeIn, fadeOut) = LayerAnimations.Fades(opacity);
+            foreach (var (type, window) in new[] { ("in", fadeIn), ("out", fadeOut) })
+            {
+                if (window is null) continue;
+                var first = keyFrame(window.StartMs);
+                var length = Math.Max(1, keyFrame(window.EndMs) - first);
+                chain.Append(CultureInfo.InvariantCulture, $",fade=t={type}:s={Math.Max(0, first)}:n={length}:alpha=1");
+            }
+        }
+
+        if (animation.Scale is { Count: > 0 } scale)
+        {
+            var factor = TrackExpression(scale, keyFrame, 1);
+            chain.Append(CultureInfo.InvariantCulture,
+                $",scale=w='max(1,round(iw*{factor}))':h='max(1,round(ih*{factor}))':eval=frame:flags=bicubic");
+        }
+
+        chain.Append(CultureInfo.InvariantCulture, $"[{output}];\n");
+        string Offset(IReadOnlyList<Keyframe>? track, int size) =>
+            track is { Count: > 0 } ? $"+{TrackExpression(track, keyFrame, size)}" : "";
+        return new AnimatedLayerChain(chain.ToString(), Offset(animation.X, canvas.Width), Offset(animation.Y, canvas.Height));
+    }
+
+    /// <summary>
+    /// Piecewise expression of a keyframe track in the overlay/scale frame counter <c>n</c>, multiplied by
+    /// <paramref name="unit"/>; values hold before the first and after the last keyframe.
+    /// </summary>
+    internal static string TrackExpression(IReadOnlyList<Keyframe> track, Func<int, int> keyFrame, double unit)
+    {
+        var keys = track.Select(key => (Frame: keyFrame(key.AtMs), Value: key.Value * unit, key.Easing)).ToList();
+        var expression = Number(keys[^1].Value);
+        for (var k = keys.Count - 1; k >= 1; k--)
+        {
+            var (from, to) = (keys[k - 1], keys[k]);
+            if (to.Frame <= from.Frame) continue;
+            var delta = to.Value - from.Value;
+            var segment = Math.Abs(delta) < 1e-9
+                ? Number(from.Value)
+                : $"({Number(from.Value)}+({Number(delta)})*{EaseExpression(to.Easing, $"(n-{from.Frame})/{to.Frame - from.Frame}")})";
+            expression = $"if(lt(n,{to.Frame}),{segment},{expression})";
+        }
+
+        return keys[0].Frame > 0 ? $"if(lt(n,{keys[0].Frame}),{Number(keys[0].Value)},{expression})" : expression;
     }
 
     /// <summary>

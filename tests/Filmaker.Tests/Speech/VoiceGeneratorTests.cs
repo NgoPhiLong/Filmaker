@@ -1,4 +1,5 @@
 using Filmaker.Core.Models;
+using Filmaker.Core.Scripts;
 using Filmaker.Speech;
 using Filmaker.Tests.TestSupport;
 
@@ -12,7 +13,9 @@ public sealed class VoiceGeneratorTests
 
         public string? FailOnText { get; set; }
 
-        public Task SynthesizeAsync(SpeechRequest request, string audioPath, string? subtitlePath, CancellationToken cancellationToken)
+        public bool SupportsWordTimings { get; set; }
+
+        public Task<SpeechResult> SynthesizeAsync(SpeechRequest request, string audioPath, string? subtitlePath, CancellationToken cancellationToken)
         {
             Requests.Add(request);
             if (request.Text == FailOnText)
@@ -27,7 +30,8 @@ public sealed class VoiceGeneratorTests
                 File.WriteAllText(subtitlePath, "1\r\n00:00:00,000 --> 00:00:01,000\r\n" + request.Text + "\r\n");
             }
 
-            return Task.CompletedTask;
+            var words = request.Text.Split(' ').Select((word, index) => new SpokenWord(word, 100 + index * 300, 350 + index * 300)).ToArray();
+            return Task.FromResult(SupportsWordTimings ? new SpeechResult(words) : SpeechResult.WithoutWords);
         }
     }
 
@@ -133,6 +137,134 @@ public sealed class VoiceGeneratorTests
 
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             new VoiceGenerator(new FakeSynthesizer()).GenerateAsync(TwoLineStory(), temp.Root, false, null, cancellation.Token));
+    }
+
+    [Fact]
+    public async Task Generate_WithWordTimings_WritesWordsTiedToTheAudio()
+    {
+        using var temp = new TempDirectory("voice");
+        var synthesizer = new FakeSynthesizer { SupportsWordTimings = true };
+
+        await new VoiceGenerator(synthesizer).GenerateAsync(TwoLineStory("Hai ba"), temp.Root, false, null, CancellationToken.None);
+
+        var audio = temp.Combine("assets/voice/s01-2.mp3");
+        var timings = VoiceWords.ReadMatching(audio);
+        Assert.NotNull(timings);
+        Assert.Equal(temp.Combine("assets/voice/s01-2.words.json"), VoiceWords.WordsPathFor(audio));
+        Assert.Equal(("vi-VN-HoaiMyNeural", "+50%"), (timings.Voice, timings.Rate));
+        Assert.Equal([new SpokenWord("Hai", 100, 350), new SpokenWord("ba", 400, 650)], timings.Words);
+
+        File.WriteAllText(audio, "re-recorded");
+        Assert.Null(VoiceWords.ReadMatching(audio));
+    }
+
+    [Fact]
+    public async Task Generate_RedoesUpToDateLinesThatLackWordTimingsOnce()
+    {
+        using var temp = new TempDirectory("voice");
+        var synthesizer = new FakeSynthesizer();
+        var generator = new VoiceGenerator(synthesizer);
+        await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+        synthesizer.Requests.Clear();
+
+        var withoutSupport = await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+        Assert.Empty(synthesizer.Requests);
+        Assert.Equal(2, withoutSupport.Count(VoiceLineState.UpToDate));
+
+        synthesizer.SupportsWordTimings = true;
+        var upgraded = await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+        Assert.Equal(2, synthesizer.Requests.Count);
+        Assert.Equal(2, upgraded.Count(VoiceLineState.Generated));
+        Assert.True(File.Exists(temp.Combine("assets/voice/s01-1.words.json")));
+
+        synthesizer.Requests.Clear();
+        var again = await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+        Assert.Empty(synthesizer.Requests);
+        Assert.Equal(2, again.Count(VoiceLineState.UpToDate));
+    }
+
+    [Fact]
+    public async Task Generate_KeepsLineUpToDateWhenFetchingMissingWordTimingsFails()
+    {
+        using var temp = new TempDirectory("voice");
+        var synthesizer = new FakeSynthesizer();
+        var generator = new VoiceGenerator(synthesizer);
+        await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+
+        synthesizer.SupportsWordTimings = true;
+        synthesizer.FailOnText = "Một";
+        var result = await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+
+        Assert.False(result.HasFailures);
+        Assert.Equal(VoiceLineState.UpToDate, result.Lines[0].State);
+        Assert.Contains("không có mạng", result.Lines[0].Message);
+        Assert.Equal("mp3:Một", File.ReadAllText(temp.Combine("assets/voice/s01-1.mp3")));
+        Assert.Equal(VoiceLineState.Generated, result.Lines[1].State);
+    }
+
+    [Fact]
+    public async Task Generate_WithoutWordTimings_RemovesOutdatedWordsFile()
+    {
+        using var temp = new TempDirectory("voice");
+        var synthesizer = new FakeSynthesizer { SupportsWordTimings = true };
+        var generator = new VoiceGenerator(synthesizer);
+        await generator.GenerateAsync(TwoLineStory(), temp.Root, false, null, CancellationToken.None);
+        Assert.True(File.Exists(temp.Combine("assets/voice/s01-2.words.json")));
+
+        synthesizer.SupportsWordTimings = false;
+        await generator.GenerateAsync(TwoLineStory("Hai mới"), temp.Root, false, null, CancellationToken.None);
+
+        Assert.False(File.Exists(temp.Combine("assets/voice/s01-2.words.json")));
+        Assert.True(File.Exists(temp.Combine("assets/voice/s01-1.words.json")));
+    }
+
+    [Fact]
+    public void ParseWords_ConvertsServiceTicksToSortedMilliseconds()
+    {
+        const string json = """
+            {"words": [
+              {"text": "đâu", "offset": 5500000, "duration": 2375000},
+              {"text": "Lương", "offset": 1250000, "duration": 2374999},
+              {"text": " ", "offset": 3000000, "duration": 10},
+              {"text": "đi", "offset": 3625000, "duration": 1875000}
+            ]}
+            """;
+
+        var words = EdgeTtsClient.ParseWords(json);
+
+        Assert.Equal([new SpokenWord("Lương", 125, 362), new SpokenWord("đi", 363, 550), new SpokenWord("đâu", 550, 788)], words);
+        Assert.Empty(EdgeTtsClient.ParseWords("""{"words": []}"""));
+        Assert.Throws<EdgeTtsException>(() => EdgeTtsClient.ParseWords("""{"word": []}"""));
+    }
+
+    [Fact]
+    public void WordsScript_IsEmbedded()
+    {
+        using var script = typeof(EdgeTtsClient).Assembly.GetManifestResourceStream(EdgeTtsClient.WordsScriptResource);
+        Assert.NotNull(script);
+        Assert.Contains("WordBoundary", new StreamReader(script).ReadToEnd());
+    }
+
+    [Fact]
+    public void InterpreterCandidates_PreferThePythonThatOwnsEdgeTts()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var path = new[] { @"C:\Tools", @"C:\Users\me\AppData\Local\Microsoft\WindowsApps" };
+        var module = new EdgeTtsCommand(@"C:\Py\python.exe", ["-m", "edge_tts"]);
+        Assert.Equal(
+            [@"C:\Py\python.exe", @"C:\Users\me\pipx\venvs\edge-tts\Scripts\python.exe", @"C:\Users\me\.local\pipx\venvs\edge-tts\Scripts\python.exe",
+             @"C:\Users\me\.local\share\pipx\venvs\edge-tts\Scripts\python.exe", @"C:\Tools\python.exe"],
+            EdgeTtsCommand.InterpreterCandidates(module, path, @"C:\Users\me", @"C:\Users\me\AppData\Local"));
+
+        var userInstall = new EdgeTtsCommand(@"C:\Users\me\AppData\Roaming\Python\Python312\Scripts\edge-tts.exe", []);
+        Assert.Equal(
+            [@"C:\Users\me\AppData\Roaming\Python\Python312\Scripts\python.exe", @"C:\Users\me\AppData\Roaming\Python\Python312\python.exe",
+             @"C:\Users\me\AppData\Local\Programs\Python\Python312\python.exe", @"C:\Tools\python.exe"],
+            EdgeTtsCommand.InterpreterCandidates(userInstall, path, null, @"C:\Users\me\AppData\Local"));
     }
 
     [Fact]

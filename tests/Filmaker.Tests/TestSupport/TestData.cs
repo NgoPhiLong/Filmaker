@@ -1,3 +1,4 @@
+using System.Globalization;
 using Filmaker.Core.Models;
 
 namespace Filmaker.Tests.TestSupport;
@@ -283,4 +284,98 @@ public static class TestData
         Music = [],
         Audio = new TimelineAudio { TargetLufs = -14, TruePeakDb = -1.5, DuckMusicUnderVoice = true },
     };
+
+    /// <summary><see cref="Timeline"/> whose caption style highlights spoken words and whose caption carries word timings.</summary>
+    public static Timeline KaraokeTimeline()
+    {
+        var timeline = Timeline();
+        var caption = timeline.Scenes[0].Captions[0] with
+        {
+            Words =
+            [
+                new CaptionWord { Text = "Xin", StartMs = 200, EndMs = 600 },
+                new CaptionWord { Text = "chào", StartMs = 700, EndMs = 1300 },
+            ],
+        };
+        return timeline with
+        {
+            CaptionStyles = new Dictionary<string, TimelineCaptionStyle> { ["main"] = TimelineStyle() with { HighlightColor = "#FFD60A" } },
+            Scenes = [timeline.Scenes[0] with { Captions = [caption] }, timeline.Scenes[1]],
+        };
+    }
+
+    public static Keyframe Key(int atMs, double value, Easing? easing = null) => new() { AtMs = atMs, Value = value, Easing = easing };
+
+    /// <summary>Keyframes written as <c>atMs:value[:Easing]</c> separated by <c>|</c>, e.g. <c>0:0|300:1:EaseOut</c>.</summary>
+    public static Keyframe[] Keys(string track) => track.Split('|').Select(key =>
+    {
+        var parts = key.Split(':');
+        return Key(int.Parse(parts[0], CultureInfo.InvariantCulture), double.Parse(parts[1], CultureInfo.InvariantCulture),
+            parts.Length > 2 ? Enum.Parse<Easing>(parts[2]) : null);
+    }).ToArray();
+
+    /// <summary>
+    /// <see cref="Timeline"/> whose first scene has an overlay sliding in from the right and fading in/out
+    /// (0–1000 ms), and a placed caption that pops in and slides down while fading out; passes rules cleanly.
+    /// </summary>
+    public static Timeline AnimatedTimeline()
+    {
+        var timeline = Timeline();
+        var first = timeline.Scenes[0] with
+        {
+            Overlays =
+            [
+                new TimelineOverlay
+                {
+                    AssetId = "img_s1", StartMs = 0, EndMs = 1000, X = 0.1, Y = 0.1, Width = 0.3, Height = 0.3, WhiteBackplate = true,
+                    Animation = new LayerAnimation
+                    {
+                        X = [Key(0, 0.15), Key(350, 0, Easing.EaseOut)],
+                        Opacity = [Key(0, 0), Key(350, 1), Key(650, 1), Key(1000, 0)],
+                    },
+                },
+            ],
+            Captions =
+            [
+                timeline.Scenes[0].Captions[0] with
+                {
+                    Placement = new CaptionPlacement { X = 0.5, Y = 0.2 },
+                    Animation = new LayerAnimation
+                    {
+                        Y = [Key(1150, 0), Key(1500, 0.08, Easing.EaseIn)],
+                        Scale = [Key(0, 0.6), Key(350, 1, Easing.EaseOut)],
+                        Opacity = [Key(0, 0), Key(350, 1), Key(1150, 1), Key(1500, 0)],
+                    },
+                },
+            ],
+        };
+        return timeline with { Scenes = [first, timeline.Scenes[1]] };
+    }
+
+    /// <summary>
+    /// Layered story of one scene with two lines: the character pops in on the right, then moves left and slides
+    /// out; a title slides up on line 2 and fades out, and a prop fades in.
+    /// </summary>
+    public static Story AnimatedStory()
+    {
+        var scene = Scene("s01", Beat.Hook, 3, Line("Câu đầu."), Line("Câu tiếp.")) with
+        {
+            BackgroundId = "plain",
+            Characters = [OnScreen("happy", "holding_cup", StagePosition.Right)],
+            Presentation = new ScenePresentation
+            {
+                Beats =
+                [
+                    new PresentationBeat { Line = 1, AnimateIn = LayerEntrance.Pop },
+                    new PresentationBeat { Line = 2, Position = StagePosition.Left, AnimateIn = LayerEntrance.Move, AnimateOut = LayerExit.SlideLeft },
+                ],
+                Elements =
+                [
+                    new PresentationElement { Text = "Ý thứ hai", Line = 2, X = 0.1, Y = 0.1, Width = 0.8, Height = 0.1, AnimateIn = LayerEntrance.SlideUp, AnimateOut = LayerExit.Fade },
+                    new PresentationElement { Image = "assets/layered/prop.png", StartMs = 500, EndMs = 1500, X = 0.1, Y = 0.2, Width = 0.3, Height = 0.2, AnimateIn = LayerEntrance.Fade },
+                ],
+            },
+        };
+        return Story(scene) with { Presentation = new StoryPresentation() };
+    }
 }

@@ -18,6 +18,115 @@ public sealed record EdgeTtsCommand(string FileName, IReadOnlyList<string> Prefi
     public string Display => PrefixArguments.Count == 0 ? FileName : $"{FileName} {string.Join(' ', PrefixArguments)}";
 
     /// <summary>
+    /// Python interpreter that imports an edge-tts package able to report word boundaries (edge-tts 7 or newer).
+    /// <c>null</c> when only the command line tool is usable; captions are then timed by estimate.
+    /// </summary>
+    public string? WordsInterpreter { get; init; }
+
+    /// <summary>This command plus <see cref="WordsInterpreter"/>, when a suitable interpreter can be found.</summary>
+    public async Task<EdgeTtsCommand> WithWordsInterpreterAsync(CancellationToken cancellationToken)
+    {
+        var candidates = InterpreterCandidates(this, PathDirectories(),
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        foreach (var candidate in candidates)
+        {
+            if (File.Exists(candidate) && await ReportsWordsAsync(candidate, cancellationToken).ConfigureAwait(false))
+            {
+                return this with { WordsInterpreter = candidate };
+            }
+        }
+
+        return this with { WordsInterpreter = null };
+    }
+
+    /// <summary>
+    /// Interpreters that may hold the edge-tts package, most likely first: the one already running
+    /// <c>-m edge_tts</c>; the virtual environment or Python installation the executable belongs to
+    /// (including pipx and per-user pip installs); then any Python on PATH.
+    /// </summary>
+    internal static IReadOnlyList<string> InterpreterCandidates(
+        EdgeTtsCommand command, IEnumerable<string> pathDirectories, string? userProfile, string? localAppData)
+    {
+        var names = IsWindows ? new[] { "python.exe" } : ["python3", "python"];
+        var candidates = new List<string>();
+        if (command.PrefixArguments.Contains("-m"))
+        {
+            candidates.Add(command.FileName);
+        }
+        else if (Path.GetDirectoryName(command.FileName) is { Length: > 0 } scripts)
+        {
+            // venv: Scripts\edge-tts.exe next to Scripts\python.exe; system install: Scripts\..\python.exe.
+            candidates.AddRange(names.Select(name => Path.Combine(scripts, name)));
+            if (Path.GetDirectoryName(scripts) is { Length: > 0 } install)
+            {
+                candidates.AddRange(names.Select(name => Path.Combine(install, name)));
+
+                // pip --user: %APPDATA%\Python\Python312\Scripts belongs to %LOCALAPPDATA%\Programs\Python\Python312.
+                var version = Path.GetFileName(install);
+                if (IsWindows && !string.IsNullOrEmpty(localAppData) && version.StartsWith("Python", StringComparison.OrdinalIgnoreCase))
+                {
+                    candidates.Add(Path.Combine(localAppData, "Programs", "Python", version, "python.exe"));
+                }
+            }
+        }
+
+        if (!string.IsNullOrEmpty(userProfile))
+        {
+            var bin = IsWindows ? "Scripts" : "bin";
+            foreach (var venvs in new[] { Path.Combine(userProfile, "pipx", "venvs"), Path.Combine(userProfile, ".local", "pipx", "venvs"), Path.Combine(userProfile, ".local", "share", "pipx", "venvs") })
+            {
+                candidates.AddRange(names.Select(name => Path.Combine(venvs, "edge-tts", bin, name)));
+            }
+        }
+
+        foreach (var directory in pathDirectories)
+        {
+            candidates.AddRange(names.Select(name => Path.Combine(directory, name)));
+        }
+
+        return candidates
+            .Select(TryGetFullPath)
+            .OfType<string>()
+            .Where(path => !path.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase))
+            .Distinct(IsWindows ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static async Task<bool> ReportsWordsAsync(string interpreter, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+        try
+        {
+            var result = await ProcessRunner.RunAsync(interpreter,
+                ["-c", "import inspect, edge_tts; assert 'boundary' in inspect.signature(edge_tts.Communicate).parameters"],
+                null, null, timeout.Token).ConfigureAwait(false);
+            return result.ExitCode == 0;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static string? TryGetFullPath(string path)
+    {
+        try
+        {
+            return Path.GetFullPath(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Looks in <c>FILMAKER_EDGE_TTS</c>, PATH, the per-user Python script folders (pip does not add them to
     /// PATH) and finally <c>python -m edge_tts</c>. Each candidate must answer <c>--version</c>.
     /// </summary>

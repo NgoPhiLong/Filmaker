@@ -67,6 +67,13 @@ internal sealed class Commands(ConsoleOutput output)
         }
 
         var edge = await EdgeTtsCommand.LocateAsync(cancellationToken).ConfigureAwait(false);
+        edge = await edge.WithWordsInterpreterAsync(cancellationToken).ConfigureAwait(false);
+        if (edge.WordsInterpreter is null)
+        {
+            output.Warning("Không tìm thấy Python có gói edge-tts ≥ 7 nên không lấy được mốc thời gian từng từ; phụ đề sẽ chia theo số ký tự."
+                + " Cập nhật bằng 'python -m pip install -U edge-tts'.");
+        }
+
         output.Info($"Tạo giọng đọc cho '{story.Title}' bằng edge-tts…");
         var generator = new VoiceGenerator(new EdgeTtsClient(edge));
         var result = await generator.GenerateAsync(story, Path.GetDirectoryName(storyPath)!, command.Has("--overwrite"),
@@ -254,7 +261,7 @@ internal sealed class Commands(ConsoleOutput output)
                     output.Line($"{prefix}: đã tạo {line.AudioFile} · {line.Voice} {line.Rate}");
                     break;
                 case VoiceLineState.UpToDate:
-                    output.Line($"{prefix}: đã có, bỏ qua");
+                    output.Line($"{prefix}: đã có, bỏ qua" + (value.Result.Message is { } note ? $". {note}" : ""));
                     break;
                 case VoiceLineState.Recorded:
                     output.Line($"{prefix}: giữ file tự thu. {value.Result.Message}");

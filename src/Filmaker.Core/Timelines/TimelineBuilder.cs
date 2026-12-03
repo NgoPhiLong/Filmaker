@@ -1,5 +1,6 @@
 using Filmaker.Core.Models;
 using Filmaker.Core.Prompts;
+using Filmaker.Core.Scripts;
 using Filmaker.Core.Studio;
 using Filmaker.Core.Text;
 using Filmaker.Core.Validation;
@@ -163,7 +164,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
             var scene = story.Scenes[index];
             var path = $"/scenes/{index}";
 
-            var (voiceAssets, voiceRefs, durations, recorded) = await ResolveVoiceAsync(scene, path).ConfigureAwait(false);
+            var (voiceAssets, voiceRefs, durations, recorded, spokenWords) = await ResolveVoiceAsync(scene, path).ConfigureAwait(false);
             var plan = SceneTiming.Plan(scene, _brand.Timing, durations);
             if (recorded > 0)
             {
@@ -191,18 +192,21 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
             }).ToList();
 
             var sfx = await BuildSfxAsync(scene, path, plan.DurationMs).ConfigureAwait(false);
-            var captions = BuildCaptions(scene, path, plan);
+            var captions = BuildCaptions(scene, path, plan, spokenWords);
             var overlays = story.Presentation is null
                 ? null
                 : await BuildLayersAsync(scene, path, plan, captions).ConfigureAwait(false);
             return new SceneDraft(scene, plan.DurationMs, visual, voice, sfx, captions, overlays);
         }
 
-        private async Task<(List<TimelineAsset> Assets, List<(int LineIndex, string AssetId)> Refs, int[] Durations, int Recorded)> ResolveVoiceAsync(StoryScene scene, string path)
+        /// <returns>Voice assets, which line uses which asset, line durations, how many lines have a voice file, and the
+        /// spoken words of each line when the speech service recorded them for exactly that file.</returns>
+        private async Task<(List<TimelineAsset> Assets, List<(int LineIndex, string AssetId)> Refs, int[] Durations, int Recorded, IReadOnlyList<SpokenWord>?[] Words)> ResolveVoiceAsync(StoryScene scene, string path)
         {
             var assets = new List<TimelineAsset>();
             var refs = new List<(int, string)>();
             var durations = new int[scene.Dialogue.Count];
+            var words = new IReadOnlyList<SpokenWord>?[scene.Dialogue.Count];
             var missing = new List<string>();
             for (var k = 0; k < scene.Dialogue.Count; k++)
             {
@@ -242,6 +246,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                 });
                 refs.Add((k, assetId));
                 durations[k] = info.DurationMs.Value;
+                words[k] = VoiceWords.ReadMatching(storyDirectory, relative)?.Words;
                 _recordedVoiceLines++;
             }
 
@@ -251,7 +256,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     $"Scene '{scene.Id}' chưa có giọng ({string.Join(", ", missing)}); dùng thời lượng ước tính và không có tiếng thoại.");
             }
 
-            return (assets, refs, durations, refs.Count);
+            return (assets, refs, durations, refs.Count, words);
         }
 
         private async Task<TimelineVisual?> ResolveVisualAsync(int index, StoryScene scene, string path, int durationMs)
@@ -369,6 +374,9 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
             return new TimelineVisual { AssetId = imageId, Fit = VisualFit.Cover, Motion = ResolveMotion(index, scene) };
         }
 
+        /// <summary>Fit for pictures shown whole; the generated plain background stays <see cref="VisualFit.Contain"/> (blurring a flat colour is wasted work).</summary>
+        private VisualFit LetterboxFit => _brand.Video.ContainFill == ContainFill.Color ? VisualFit.Contain : VisualFit.ContainBlur;
+
         private async Task<TimelineVisual?> ResolveLayeredBackgroundAsync(StoryScene scene, string path, int durationMs)
         {
             var presentation = scene.Presentation ?? new ScenePresentation();
@@ -409,7 +417,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
 
                     var id = $"background_{scene.Id}";
                     _sceneAssets.Add(new TimelineAsset { Id = id, Type = isVideo ? AssetType.Video : AssetType.Image, Path = media, Source = new AssetSource { Kind = AssetSourceKind.Manual } });
-                    return new TimelineVisual { AssetId = id, Fit = VisualFit.Contain };
+                    return new TimelineVisual { AssetId = id, Fit = LetterboxFit };
                 }
 
                 if (presentation.Background == PresentationBackground.Media)
@@ -431,7 +439,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     Path.GetFileNameWithoutExtension(background.Path), path);
                 if (relative is null) return null;
                 _sceneAssets.Add(new TimelineAsset { Id = backgroundId, Type = AssetType.Image, Path = relative, Source = new AssetSource { Kind = AssetSourceKind.Library } });
-                return new TimelineVisual { AssetId = backgroundId, Fit = VisualFit.Contain };
+                return new TimelineVisual { AssetId = backgroundId, Fit = LetterboxFit };
             }
 
             if (owner.SceneComposer is null)
@@ -462,6 +470,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
         {
             var presentation = scene.Presentation ?? new ScenePresentation();
             var overlays = new List<TimelineOverlay>();
+            var animationMs = _brand.Timing.LayerAnimationMs ?? LayerAnimations.DefaultDurationMs;
             if (scene.Characters.Count > 1)
             {
                 sink.Error("BUILD_LAYER_CHARACTERS", $"{path}/characters", "Chế độ nhiều lớp hiện hỗ trợ tối đa một nhân vật Long trong mỗi scene.");
@@ -494,10 +503,13 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     }
                 }
 
+                double? previousX = null;
                 for (var index = 0; index < count; index++)
                 {
                     var line = scene.Dialogue.Count == 0 ? 0 : index + 1;
                     overrides.TryGetValue(line, out var beat);
+                    var shownBeforeAt = previousX;
+                    previousX = null;
                     if (beat?.Visible == false) continue;
                     var character = scene.Characters[0] with
                     {
@@ -518,17 +530,35 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     }
 
                     var x = layer.Position switch { StagePosition.Left => 0.05, StagePosition.Right => 0.50, _ => 0.275 };
+                    var startMs = starts[index];
+                    var endMs = index + 1 < count ? starts[index + 1] : plan.DurationMs;
+                    var moveFrom = 0.0;
+                    if (beat?.AnimateIn == LayerEntrance.Move)
+                    {
+                        if (shownBeforeAt is { } before)
+                        {
+                            moveFrom = before - x;
+                        }
+                        else
+                        {
+                            sink.Warning("BUILD_LAYER_ANIMATION", $"{path}/presentation/beats",
+                                $"Câu {line}: 'move' cần nhân vật hiện ở câu ngay trước; bỏ qua chuyển động vào.");
+                        }
+                    }
+
                     overlays.Add(new TimelineOverlay
                     {
                         AssetId = assetId,
-                        StartMs = starts[index],
-                        EndMs = index + 1 < count ? starts[index + 1] : plan.DurationMs,
+                        StartMs = startMs,
+                        EndMs = endMs,
                         X = x,
                         Y = 0.39,
                         Width = 0.45,
                         Height = layer.IsFace ? 0.18 : 0.22,
                         WhiteBackplate = story.Presentation?.WhiteBackplate ?? true,
+                        Animation = LayerAnimations.FromPresets(beat?.AnimateIn, beat?.AnimateOut, endMs - startMs, animationMs, moveFrom),
                     });
+                    previousX = x;
                 }
             }
 
@@ -555,6 +585,9 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     continue;
                 }
 
+                var elementAnimation = LayerAnimations.FromPresets(
+                    element.AnimateIn is LayerEntrance.Move ? null : element.AnimateIn, element.AnimateOut, end - start, animationMs);
+
                 if (element.Text is { } text)
                 {
                     var styleId = _brand.Defaults.OnScreenTextStyle;
@@ -577,6 +610,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                         EndMs = end,
                         StyleId = styleId,
                         Placement = new CaptionPlacement { X = element.X + element.Width / 2, Y = element.Y + element.Height / 2 },
+                        Animation = elementAnimation,
                     });
                 }
                 else if (element.Image is { } image)
@@ -603,6 +637,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     {
                         AssetId = id, StartMs = start, EndMs = end,
                         X = element.X, Y = element.Y, Width = element.Width, Height = element.Height,
+                        Animation = elementAnimation,
                     });
                 }
                 else
@@ -734,7 +769,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
             return assetId;
         }
 
-        private List<Caption> BuildCaptions(StoryScene scene, string path, ScenePlan plan)
+        private List<Caption> BuildCaptions(StoryScene scene, string path, ScenePlan plan, IReadOnlyList<SpokenWord>?[] spokenWords)
         {
             var captions = new List<Caption>();
             if (scene.OnScreenText is { } onScreen && _brand.CaptionStyles.TryGetValue(_brand.Defaults.OnScreenTextStyle, out var titleStyle))
@@ -764,25 +799,34 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     continue;
                 }
 
-                var weights = chunks.Select(c => Math.Max(1, VietnameseText.VisibleLength(c.Replace('\n', ' ')))).ToArray();
-                var totalWeight = weights.Sum();
                 var lineEnd = k + 1 < plan.Lines.Count ? plan.Lines[k + 1].StartMs : plan.DurationMs;
+                var aligned = CaptionAligner.Align(chunks, slot.DurationMs, lineEnd - slot.StartMs, spokenWords[k], textIsSpoken: line.Caption is null);
                 var start = slot.StartMs;
-                var cumulative = 0;
                 for (var c = 0; c < chunks.Count && start < plan.DurationMs; c++)
                 {
-                    cumulative += weights[c];
-                    var end = c == chunks.Count - 1
-                        ? lineEnd
-                        : slot.StartMs + (int)Math.Round(slot.DurationMs * (double)cumulative / totalWeight, MidpointRounding.AwayFromZero);
-                    end = Math.Min(Math.Max(end, start + 1), plan.DurationMs);
-                    captions.Add(new Caption { Text = chunks[c], StartMs = start, EndMs = end, StyleId = _brand.Defaults.CaptionStyle });
+                    var end = Math.Min(Math.Max(slot.StartMs + aligned[c].EndMs, start + 1), plan.DurationMs);
+                    captions.Add(new Caption
+                    {
+                        Text = chunks[c],
+                        StartMs = start,
+                        EndMs = end,
+                        StyleId = _brand.Defaults.CaptionStyle,
+                        Words = style.HighlightColor is null ? null : KaraokeWords(aligned[c].Words, slot.StartMs, start, end),
+                    });
                     start = end;
                 }
             }
 
             return captions;
         }
+
+        /// <summary>Word timings of one caption chunk moved from the voice line onto the scene, kept inside the caption.</summary>
+        private static List<CaptionWord>? KaraokeWords(IReadOnlyList<SpokenWord>? words, int offsetMs, int startMs, int endMs) =>
+            words?.Select(w =>
+            {
+                var from = Math.Clamp(offsetMs + w.StartMs, startMs, endMs);
+                return new CaptionWord { Text = w.Text, StartMs = from, EndMs = Math.Clamp(offsetMs + w.EndMs, from, endMs) };
+            }).ToList();
 
         private Dictionary<string, TimelineCaptionStyle> BuildCaptionStyles(List<SceneDraft> drafts)
         {
@@ -827,6 +871,7 @@ public sealed class TimelineBuilder(IMediaProbe probe, IPlaceholderImageGenerato
                     ShadowPx = style.ShadowPx ?? 0,
                     ShadowColor = style.ShadowColor,
                     BackgroundColor = style.BackgroundColor,
+                    HighlightColor = style.HighlightColor,
                     Position = style.Position,
                     MarginV = style.MarginV,
                     MarginL = style.MarginL ?? _brand.Video.SafeArea.Left,

@@ -6,7 +6,8 @@ public enum AssetType { Image, Video, Audio, Font }
 
 public enum AssetSourceKind { Manual, Generated, Placeholder, Library, Recorded, Tts }
 
-public enum VisualFit { Cover, Contain }
+/// <summary>How a picture is fitted to the canvas. <see cref="ContainBlur"/> letterboxes over a blurred, cover-cropped copy of itself.</summary>
+public enum VisualFit { Cover, Contain, ContainBlur }
 
 /// <summary>Render-ready edit decision list. All times are integer milliseconds.</summary>
 public sealed record Timeline
@@ -67,6 +68,7 @@ public sealed record TimelineCaptionStyle
     public required double ShadowPx { get; init; }
     public string? ShadowColor { get; init; }
     public string? BackgroundColor { get; init; }
+    public string? HighlightColor { get; init; }
     public required CaptionPosition Position { get; init; }
     public required int MarginV { get; init; }
     public required int MarginL { get; init; }
@@ -100,6 +102,31 @@ public sealed record TimelineOverlay
     public required double Width { get; init; }
     public required double Height { get; init; }
     public bool? WhiteBackplate { get; init; }
+    public LayerAnimation? Animation { get; init; }
+}
+
+/// <summary>
+/// Keyframed movement of a layer. Each track holds its first value before its first keyframe and its last value
+/// after its last one. Opacity is limited to what both renderers fade: 0/1 values, linear, in then out.
+/// </summary>
+public sealed record LayerAnimation
+{
+    /// <summary>Horizontal offset as a fraction of the canvas width.</summary>
+    public IReadOnlyList<Keyframe>? X { get; init; }
+    /// <summary>Vertical offset as a fraction of the canvas height.</summary>
+    public IReadOnlyList<Keyframe>? Y { get; init; }
+    /// <summary>Size multiplier around the centre of the layer.</summary>
+    public IReadOnlyList<Keyframe>? Scale { get; init; }
+    public IReadOnlyList<Keyframe>? Opacity { get; init; }
+}
+
+public sealed record Keyframe
+{
+    /// <summary>Milliseconds from the start of the layer.</summary>
+    public required int AtMs { get; init; }
+    public required double Value { get; init; }
+    /// <summary>Curve of the segment that ends at this keyframe; <c>null</c> = linear.</summary>
+    public Easing? Easing { get; init; }
 }
 
 public sealed record TimelineTransition
@@ -131,6 +158,20 @@ public sealed record Caption
     public required int EndMs { get; init; }
     public required string StyleId { get; init; }
     public CaptionPlacement? Placement { get; init; }
+    /// <summary>
+    /// One entry per space- or line-separated token of <see cref="Text"/>, timed relative to the scene.
+    /// Only present when the style highlights spoken words (karaoke).
+    /// </summary>
+    public IReadOnlyList<CaptionWord>? Words { get; init; }
+    /// <summary>Only for captions with a <see cref="Placement"/>.</summary>
+    public LayerAnimation? Animation { get; init; }
+}
+
+public sealed record CaptionWord
+{
+    public required string Text { get; init; }
+    public required int StartMs { get; init; }
+    public required int EndMs { get; init; }
 }
 
 public sealed record CaptionPlacement

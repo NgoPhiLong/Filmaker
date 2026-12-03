@@ -155,6 +155,35 @@ public sealed class LayeredTimelineTests
         Assert.False(report.HasErrors, report.Describe());
     }
 
+    [Theory]
+    [InlineData(null, VisualFit.ContainBlur)]
+    [InlineData(ContainFill.Blur, VisualFit.ContainBlur)]
+    [InlineData(ContainFill.Color, VisualFit.Contain)]
+    public async Task Build_MediaBackground_FollowsBrandContainFill(ContainFill? fill, VisualFit expected)
+    {
+        var brand = TestData.Brand();
+        using var studio = StudioFixture.Create(brand with { Video = brand.Video with { ContainFill = fill } });
+        studio.Temp.WriteBytes("stories/ep01/assets/images/s01.png", [1]);
+        var scene = TestData.Scene("s01", Beat.Hook, 2) with
+        {
+            Characters = [],
+            Presentation = new ScenePresentation { Background = PresentationBackground.Media, BackgroundPath = "assets/images/s01.png" },
+        };
+        var story = TestData.Story(scene) with { Presentation = new StoryPresentation() };
+        var report = new ValidationReport();
+        var storyPath = studio.Temp.Combine("stories/ep01/story.json");
+
+        var result = await new TimelineBuilder(new FakeMediaProbe(), sceneComposer: new FakeComposer())
+            .BuildAsync(story, storyPath, studio.Library, new TimelineBuildOptions(), report.For(storyPath), CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.False(report.HasErrors, report.Describe());
+        Assert.Equal(expected, Assert.Single(result.Timeline.Scenes).Visual.Fit);
+        var check = new ValidationReport();
+        Assert.NotNull(DocumentLoader.Parse<Timeline>(StudioJson.Serialize(result.Timeline), DocumentKind.Timeline, check.For("timeline.json")));
+        Assert.False(check.HasErrors, check.Describe());
+    }
+
     [Fact]
     public void CheckTimeline_InvalidOverlayAndCaptionPositionAreErrors()
     {
@@ -171,6 +200,113 @@ public sealed class LayeredTimelineTests
 
         foreach (var code in new[] { "TIMELINE_ASSET_TYPE", "TIMELINE_OVERLAY_TOO_SHORT", "TIMELINE_OVERLAY_BOUNDS", "TIMELINE_CAPTION_POSITION" })
             Issues.AssertHas(report, code, Severity.Error);
+    }
+
+    [Fact]
+    public async Task Build_AnimationPresets_CompileToKeyframesOnLayersAndText()
+    {
+        using var studio = AnimatedStudio(TestData.Brand());
+
+        var (result, report) = await BuildAnimatedAsync(studio, TestData.AnimatedStory());
+
+        Assert.NotNull(result);
+        Issues.AssertNoErrors(report);
+        Assert.DoesNotContain(report.Issues, issue => issue.Code == "BUILD_LAYER_ANIMATION");
+        var scene = Assert.Single(result.Timeline.Scenes);
+        var overlays = scene.Overlays!;
+        Assert.Equal(3, overlays.Count);
+        Assert.Equal((0, 1350, 0.5), (overlays[0].StartMs, overlays[0].EndMs, overlays[0].X));
+        Assert.Equal(TestData.Keys("0:0.6|350:1:EaseOut"), overlays[0].Animation!.Scale!);
+        Assert.Equal(TestData.Keys("0:0|350:1"), overlays[0].Animation!.Opacity!);
+        Assert.Equal((1350, 3400, 0.05), (overlays[1].StartMs, overlays[1].EndMs, overlays[1].X));
+        Assert.Equal(TestData.Keys("0:0.45|350:0:EaseInOut|1700:0|2050:-0.15:EaseIn"), overlays[1].Animation!.X!);
+        Assert.Equal(TestData.Keys("1700:1|2050:0"), overlays[1].Animation!.Opacity!);
+        Assert.Equal(TestData.Keys("0:0|350:1"), overlays[2].Animation!.Opacity!);
+        Assert.Null(overlays[2].Animation!.X);
+        var title = Assert.Single(scene.Captions, caption => caption.Placement is not null);
+        Assert.Equal(TestData.Keys("0:0.08|350:0:EaseOut"), title.Animation!.Y!);
+        Assert.Equal(TestData.Keys("0:0|350:1|1700:1|2050:0"), title.Animation!.Opacity!);
+        Assert.All(scene.Captions.Where(caption => caption.Placement is null), caption => Assert.Null(caption.Animation));
+        var check = new ValidationReport();
+        TimelineRules.Check(result.Timeline, studio.Temp.Combine("stories/ep01"), check.For("timeline.json"), checkFiles: true);
+        Assert.NotNull(DocumentLoader.Parse<Timeline>(StudioJson.Serialize(result.Timeline), DocumentKind.Timeline, check.For("timeline.json")));
+        Issues.AssertNoErrors(check);
+    }
+
+    [Fact]
+    public async Task Build_MoveWithoutCharacterOnThePreviousLine_WarnsAndOnlyKeepsTheExit()
+    {
+        using var studio = AnimatedStudio(TestData.Brand());
+        var story = TestData.AnimatedStory();
+        var scene = story.Scenes[0];
+        var beats = scene.Presentation!.Beats!;
+        story = story with
+        {
+            Scenes = [scene with { Presentation = scene.Presentation with { Beats = [beats[0] with { Visible = false }, beats[1]] } }],
+        };
+
+        var (result, report) = await BuildAnimatedAsync(studio, story);
+
+        Assert.NotNull(result);
+        var warning = Issues.AssertSingle(report, "BUILD_LAYER_ANIMATION", Severity.Warning);
+        Assert.Equal("/scenes/0/presentation/beats", warning.Path);
+        var character = Assert.Single(result.Timeline.Scenes[0].Overlays!, overlay => overlay.AssetId.StartsWith("layer_pose_", StringComparison.Ordinal));
+        Assert.Equal(TestData.Keys("1700:0|2050:-0.15:EaseIn"), character.Animation!.X!);
+    }
+
+    [Fact]
+    public async Task Build_LayerAnimationMsZero_TurnsPresetsOff()
+    {
+        var brand = TestData.Brand();
+        using var studio = AnimatedStudio(brand with { Timing = brand.Timing with { LayerAnimationMs = 0 } });
+
+        var (result, report) = await BuildAnimatedAsync(studio, TestData.AnimatedStory());
+
+        Assert.NotNull(result);
+        Issues.AssertNoErrors(report);
+        var scene = Assert.Single(result.Timeline.Scenes);
+        Assert.All(scene.Overlays!, overlay => Assert.Null(overlay.Animation));
+        Assert.All(scene.Captions, caption => Assert.Null(caption.Animation));
+    }
+
+    [Fact]
+    public void Check_MoveOnElement_IsError()
+    {
+        using var studio = new StudioFixture();
+        var story = TestData.AnimatedStory();
+        var scene = story.Scenes[0];
+        var elements = scene.Presentation!.Elements!;
+        story = story with
+        {
+            Scenes = [scene with { Presentation = scene.Presentation with { Elements = [elements[0] with { AnimateIn = LayerEntrance.Move }, elements[1]] } }],
+        };
+        var report = new ValidationReport();
+
+        StoryRules.Check(story, studio.Library, report.For("story.json"));
+
+        Assert.Equal("/scenes/0/presentation/elements/0/animateIn", Issues.AssertSingle(report, "STORY_LAYER_ANIMATION", Severity.Error).Path);
+    }
+
+    private static StudioFixture AnimatedStudio(Brand brand)
+    {
+        var studio = StudioFixture.Create(brand);
+        studio.Temp.WriteBytes("visuals/characters/long/poses/holding_cup.png", [1]);
+        studio.Temp.WriteBytes("stories/ep01/assets/voice/s01-1.wav", [1]);
+        studio.Temp.WriteBytes("stories/ep01/assets/voice/s01-2.wav", [1]);
+        studio.Temp.WriteBytes("stories/ep01/assets/layered/prop.png", [1]);
+        return studio;
+    }
+
+    private static async Task<(TimelineBuildResult? Result, ValidationReport Report)> BuildAnimatedAsync(StudioFixture studio, Story story)
+    {
+        var probe = new FakeMediaProbe();
+        probe.Overrides["s01-1.wav"] = new MediaInfo(1000, null, null, false, true);
+        probe.Overrides["s01-2.wav"] = new MediaInfo(1700, null, null, false, true);
+        var report = new ValidationReport();
+        var storyPath = studio.Temp.Combine("stories/ep01/story.json");
+        var result = await new TimelineBuilder(probe, sceneComposer: new FakeComposer())
+            .BuildAsync(story, storyPath, studio.Library, new TimelineBuildOptions { Compose = true }, report.For(storyPath), CancellationToken.None);
+        return (result, report);
     }
 
     private sealed class FakeComposer : ISceneImageComposer

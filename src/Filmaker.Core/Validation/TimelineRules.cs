@@ -1,4 +1,5 @@
 using Filmaker.Core.Models;
+using Filmaker.Core.Text;
 using Filmaker.Core.Timelines;
 
 namespace Filmaker.Core.Validation;
@@ -106,6 +107,11 @@ public static class TimelineRules
                     || overlay.X + overlay.Width > 1.000001 || overlay.Y + overlay.Height > 1.000001)
                 {
                     sink.Error("TIMELINE_OVERLAY_BOUNDS", overlayPath, "Vị trí và kích thước của lớp phải nằm trong khung hình.");
+                }
+
+                if (overlay.Animation is { } overlayAnimation)
+                {
+                    CheckAnimation(overlayAnimation, overlay.EndMs - overlay.StartMs, $"{overlayPath}/animation", sink);
                 }
             }
 
@@ -246,6 +252,23 @@ public static class TimelineRules
                 sink.Error("TIMELINE_CAPTION_POSITION", $"{captionPath}/placement", "Vị trí chữ phải nằm trong khung hình.");
             }
 
+            if (caption.Words is { } words)
+            {
+                CheckCaptionWords(caption, words, $"{captionPath}/words", sink);
+            }
+
+            if (caption.Animation is { } animation)
+            {
+                if (caption.Placement is null)
+                {
+                    sink.Error("TIMELINE_LAYER_ANIMATION", $"{captionPath}/animation", "Chỉ chữ có placement mới có chuyển động.");
+                }
+                else
+                {
+                    CheckAnimation(animation, caption.EndMs - caption.StartMs, $"{captionPath}/animation", sink);
+                }
+            }
+
             if (!byStyle.TryGetValue(caption.StyleId, out var list))
             {
                 byStyle[caption.StyleId] = list = [];
@@ -257,6 +280,69 @@ public static class TimelineRules
             }
 
             list.Add(caption);
+        }
+    }
+
+    /// <summary>Keyframes ascend inside the layer, hold sane values, and opacity stays renderable as fades.</summary>
+    private static void CheckAnimation(LayerAnimation animation, int lengthMs, string path, IssueSink sink)
+    {
+        foreach (var (name, keys) in LayerAnimations.Tracks(animation))
+        {
+            var trackPath = $"{path}/{name}";
+            for (var i = 0; i < keys.Count; i++)
+            {
+                var key = keys[i];
+                if (key.AtMs < 0 || key.AtMs > lengthMs || (i > 0 && key.AtMs <= keys[i - 1].AtMs))
+                {
+                    sink.Error("TIMELINE_LAYER_ANIMATION", $"{trackPath}/{i}",
+                        $"Keyframe {key.AtMs}ms phải tăng dần và nằm trong lớp (0–{lengthMs}ms).");
+                    return;
+                }
+
+                var valid = name switch
+                {
+                    "scale" => double.IsFinite(key.Value) && key.Value > 0 && key.Value <= LayerAnimations.MaxScale,
+                    "opacity" => true,
+                    _ => double.IsFinite(key.Value) && Math.Abs(key.Value) <= LayerAnimations.MaxOffset,
+                };
+                if (!valid)
+                {
+                    sink.Error("TIMELINE_LAYER_ANIMATION", $"{trackPath}/{i}/value", name == "scale"
+                        ? $"scale phải lớn hơn 0 và không quá {LayerAnimations.MaxScale}."
+                        : $"{name} là độ lệch theo tỉ lệ khung hình, trong khoảng ±{LayerAnimations.MaxOffset}.");
+                    return;
+                }
+            }
+
+            if (name == "opacity" && LayerAnimations.OpacityProblem(keys) is { } problem)
+            {
+                sink.Error("TIMELINE_LAYER_ANIMATION", trackPath, problem);
+            }
+        }
+    }
+
+    /// <summary>Karaoke words must spell the caption token by token and follow each other inside it.</summary>
+    private static void CheckCaptionWords(Caption caption, IReadOnlyList<CaptionWord> words, string path, IssueSink sink)
+    {
+        var tokens = CaptionAligner.Tokens(caption.Text);
+        if (tokens.Length != words.Count || !tokens.SequenceEqual(words.Select(w => w.Text), StringComparer.Ordinal))
+        {
+            sink.Error("TIMELINE_CAPTION_WORDS", path, $"words phải có đúng {tokens.Length} từ của caption, theo thứ tự (cách nhau bởi dấu cách hoặc xuống dòng).");
+            return;
+        }
+
+        var previousEnd = caption.StartMs;
+        for (var w = 0; w < words.Count; w++)
+        {
+            var word = words[w];
+            if (word.StartMs < previousEnd || word.EndMs < word.StartMs || word.EndMs > caption.EndMs)
+            {
+                sink.Error("TIMELINE_CAPTION_WORDS", $"{path}/{w}",
+                    $"Từ '{word.Text}' ({word.StartMs}–{word.EndMs}ms) phải nằm trong caption ({caption.StartMs}–{caption.EndMs}ms) và sau từ trước đó.");
+                return;
+            }
+
+            previousEnd = word.EndMs;
         }
     }
 }

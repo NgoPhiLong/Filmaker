@@ -26,6 +26,8 @@ internal sealed class BeatRow
     public string Expression { get; set; } = "";
     public string Position { get; set; } = "";
     public string Visible { get; set; } = "";
+    public string AnimateIn { get; set; } = "";
+    public string AnimateOut { get; set; } = "";
 }
 
 internal sealed class ElementRow
@@ -42,6 +44,8 @@ internal sealed class ElementRow
     public string Y { get; set; } = "0.1";
     public string Width { get; set; } = "0.8";
     public string Height { get; set; } = "0.2";
+    public string AnimateIn { get; set; } = "";
+    public string AnimateOut { get; set; } = "";
 }
 
 internal sealed class SpeakerVoiceRow

@@ -31,6 +31,9 @@ public static class AssetConventions
 
     public static string VoiceSubtitleFile(string sceneId, int lineNumber) => $"{VoiceFolder}/{sceneId}-{lineNumber}.srt";
 
+    /// <summary>Per-word timings of a generated voice line (see <c>VoiceWords</c>).</summary>
+    public static string VoiceWordsFile(string sceneId, int lineNumber) => $"{VoiceFolder}/{sceneId}-{lineNumber}.words.json";
+
     /// <summary>Finds <c>{folder}/{baseName}.{ext}</c> (case-insensitive) honouring the extension priority.</summary>
     public static string? Find(string storyDirectory, string relativeFolder, string baseName, IReadOnlyList<string> extensions)
     {

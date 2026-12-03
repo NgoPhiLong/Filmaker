@@ -84,6 +84,10 @@
     },
     "language": { "type": "string", "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$" },
     "voiceName": { "type": "string", "maxLength": 80, "pattern": "^[a-z]{2,3}-[A-Z]{2}(?:-[A-Za-z0-9]+)+$" },
+    "layerExit": {
+      "enum": ["fade", "slide_left", "slide_right", "slide_up", "slide_down"],
+      "description": "Exit at the end of the layer; slide_* names the direction of motion."
+    },
     "presentation": {
       "type": "object",
       "additionalProperties": false,
@@ -102,7 +106,12 @@
               "pose": { "$ref": "#/$defs/key" },
               "expression": { "$ref": "#/$defs/key" },
               "position": { "enum": ["left", "center", "right", "foreground", "background"] },
-              "visible": { "type": "boolean" }
+              "visible": { "type": "boolean" },
+              "animateIn": {
+                "enum": ["fade", "slide_left", "slide_right", "slide_up", "slide_down", "pop", "move"],
+                "description": "Entrance of this beat; slide_* names the direction of motion, move glides from the previous beat's position."
+              },
+              "animateOut": { "$ref": "#/$defs/layerExit" }
             }
           }
         },
@@ -121,7 +130,12 @@
               "x": { "type": "number", "minimum": 0, "maximum": 1 },
               "y": { "type": "number", "minimum": 0, "maximum": 1 },
               "width": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
-              "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+              "height": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+              "animateIn": {
+                "enum": ["fade", "slide_left", "slide_right", "slide_up", "slide_down", "pop"],
+                "description": "Entrance of the element; slide_* names the direction of motion."
+              },
+              "animateOut": { "$ref": "#/$defs/layerExit" }
             },
             "oneOf": [
               { "required": ["text"], "not": { "required": ["image"] } },

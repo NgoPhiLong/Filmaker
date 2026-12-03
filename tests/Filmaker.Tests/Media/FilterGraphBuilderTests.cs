@@ -201,6 +201,28 @@ public sealed class VideoGraphTests
         Assert.Contains("pad=2160:3840:(ow-iw)/2:(oh-ih)/2:color=0xFFF8E7", graph);
     }
 
+    [Fact]
+    public void BuildVideoGraph_ContainBlurFit_LayersPictureOverBlurredFill()
+    {
+        var scene = TestData.TimelineScene("s1", 0, 4000, "img_s1");
+        var timeline = TestData.Timeline() with
+        {
+            Scenes = [scene with { Visual = scene.Visual with { Fit = VisualFit.ContainBlur } }],
+        };
+
+        var still = FilterGraphBuilder.BuildVideoGraph(timeline, FilterGraphBuilder.PlanFrames(timeline), [AssetType.Image], null, null);
+        var clip = FilterGraphBuilder.BuildVideoGraph(timeline, FilterGraphBuilder.PlanFrames(timeline), [AssetType.Video], null, null);
+
+        Assert.StartsWith("[0:v]split=2[v0_fill_in][v0_fit_in];\n[v0_fill_in]scale=540:960:force_original_aspect_ratio=increase", still);
+        Assert.Contains("crop=540:960,gblur=sigma=20,eq=brightness=-0.08,scale=2160:3840:flags=bicubic,setsar=1[v0_fill];", still);
+        Assert.Contains("[v0_fit_in]scale=2160:3840:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1[v0_fit];", still);
+        Assert.Contains("[v0_fill][v0_fit]overlay=x=(W-w)/2:y=(H-h)/2,setsar=1,format=yuv420p,loop=loop=", still);
+        Assert.DoesNotContain("pad=", still);
+        Assert.StartsWith("[0:v]fps=30,split=2[v0_fill_in][v0_fit_in];", clip);
+        Assert.Contains("crop=270:480,gblur=sigma=10,", clip);
+        Assert.Contains("overlay=x=(W-w)/2:y=(H-h)/2,setsar=1,format=yuv420p,trim=end_frame=120", clip);
+    }
+
     [Theory]
     [InlineData(@"C:\work\captions.ass")]
     [InlineData("my captions.ass")]
@@ -283,6 +305,67 @@ public sealed class VideoGraphTests
 
         Assert.Contains("+0.008*iw*sin(2*PI*11*on/30)*(1-min(on/59,1))", x);
         Assert.Contains("+0.008*ih*sin(2*PI*11*on/30+1.3)*(1-min(on/59,1))", y);
+    }
+
+    [Fact]
+    public void TrackExpression_HoldsFirstValueThenEasesBetweenFramesAndHoldsTheLast()
+    {
+        var expression = FilterGraphBuilder.TrackExpression(TestData.Keys("0:0.15|500:0:EaseOut"), ms => 5 + ms / 50, 1080);
+
+        Assert.Equal("if(lt(n,5),162,if(lt(n,15),(162+(-162)*(1-pow(1-(n-5)/10,2))),0))", expression);
+    }
+
+    [Fact]
+    public void TrackExpression_FlatAndSubFrameSegments_CollapseToConstants()
+    {
+        var expression = FilterGraphBuilder.TrackExpression(TestData.Keys("0:0.5|10:0.2|500:0.2"), ms => ms / 50, 1);
+
+        Assert.Equal("if(lt(n,10),0.2,0.2)", expression);
+    }
+
+    [Fact]
+    public void AnimatedLayer_BakesPlateThenScalesPerFrameAndFadesAlpha()
+    {
+        var animation = new LayerAnimation { Scale = TestData.Keys("0:0.6|500:1:EaseOut"), Opacity = TestData.Keys("0:0|500:1|1500:1|2000:0") };
+
+        var layer = FilterGraphBuilder.AnimatedLayer("2:v", "v0_image0", "v0_l0", animation, ms => ms * 30 / 1000,
+            TestData.Timeline().Canvas, 400, 300, 61, whitePlate: true, "lớp");
+
+        const string factor = "if(lt(n,15),(0.6+(0.4)*(1-pow(1-(n-0)/15,2))),1)";
+        Assert.Equal(
+            "[2:v]scale=400:300:force_original_aspect_ratio=decrease:flags=lanczos,format=rgba,setsar=1[v0_l0_picture];\n"
+            + "color=c=white:s=400x300:r=30,format=rgba,trim=end_frame=1,setsar=1[v0_l0_plate];\n"
+            + "[v0_l0_plate][v0_l0_picture]overlay=x=(W-w)/2:y=(H-h)/2:format=rgb,format=rgba"
+            + ",loop=loop=60:size=1:start=0,setpts=N/30/TB,settb=1/30"
+            + ",fade=t=in:s=0:n=15:alpha=1,fade=t=out:s=45:n=15:alpha=1"
+            + $",scale=w='max(1,round(iw*{factor}))':h='max(1,round(ih*{factor}))':eval=frame:flags=bicubic[v0_image0];\n",
+            layer.Chain);
+        Assert.Equal(("", ""), (layer.OffsetX, layer.OffsetY));
+    }
+
+    [Fact]
+    public void AnimatedLayer_OpacityNotRenderableAsFades_Throws()
+    {
+        var animation = new LayerAnimation { Opacity = TestData.Keys("0:0.5") };
+
+        var error = Assert.Throws<RenderException>(() => FilterGraphBuilder.AnimatedLayer("2:v", "out", "l", animation, ms => ms,
+            TestData.Timeline().Canvas, 10, 10, 10, whitePlate: false, "Lớp 'x'"));
+
+        Assert.StartsWith("Lớp 'x': opacity", error.Message);
+    }
+
+    [Fact]
+    public void BuildVideoGraph_AnimatedOverlay_OffsetsTheOverlayPositionPerFrame()
+    {
+        var timeline = TestData.AnimatedTimeline();
+
+        var graph = FilterGraphBuilder.BuildVideoGraph(timeline, FilterGraphBuilder.PlanFrames(timeline), [AssetType.Image, AssetType.Image], null, null,
+            new Dictionary<string, int> { ["img_s1"] = 2 });
+
+        Assert.Contains("[2:v]scale=324:576:force_original_aspect_ratio=decrease", graph);
+        Assert.Contains(",fade=t=in:s=0:n=11:alpha=1,fade=t=out:s=20:n=10:alpha=1[v0_image0];", graph);
+        Assert.Contains("[v0_base][v0_image0]overlay=x='108+(324-w)/2+if(lt(n,11),(162+(-162)*(1-pow(1-(n-0)/11,2))),0)':y='192+(576-h)/2'", graph);
+        Assert.DoesNotContain("drawbox", graph);
     }
 
     [Fact]

@@ -24,6 +24,43 @@ public sealed class SchemaRoundTripTests
     public void Serialize_Timeline_RoundTripsThroughSchema() => AssertRoundTrip(TestData.Timeline(), DocumentKind.Timeline);
 
     [Fact]
+    public void Serialize_KaraokeTimeline_RoundTripsThroughSchema() => AssertRoundTrip(TestData.KaraokeTimeline(), DocumentKind.Timeline);
+
+    [Fact]
+    public void Serialize_AnimatedTimeline_RoundTripsThroughSchema() => AssertRoundTrip(TestData.AnimatedTimeline(), DocumentKind.Timeline);
+
+    [Fact]
+    public void Serialize_AnimatedStory_RoundTripsWithSnakeCasePresets()
+    {
+        AssertRoundTrip(TestData.AnimatedStory(), DocumentKind.Story);
+
+        var json = StudioJson.Serialize(TestData.AnimatedStory());
+        Assert.Contains("\"animateIn\": \"slide_up\"", json);
+        Assert.Contains("\"animateOut\": \"slide_left\"", json);
+    }
+
+    [Fact]
+    public void Serialize_BrandWithLayerAnimationMs_RoundTripsThroughSchema()
+    {
+        var brand = TestData.Brand();
+
+        AssertRoundTrip(brand with { Timing = brand.Timing with { LayerAnimationMs = 0 } }, DocumentKind.Brand);
+    }
+
+    [Fact]
+    public void Serialize_BrandWithHighlight_RoundTripsThroughSchema()
+    {
+        var brand = TestData.Brand();
+        var main = brand.CaptionStyles[brand.Defaults.CaptionStyle];
+        brand = brand with
+        {
+            CaptionStyles = new Dictionary<string, BrandCaptionStyle>(brand.CaptionStyles) { [brand.Defaults.CaptionStyle] = main with { HighlightColor = "#FFD60A" } },
+        };
+
+        AssertRoundTrip(brand, DocumentKind.Brand);
+    }
+
+    [Fact]
     public void Serialize_Story_UsesCamelCaseSnakeCaseEnumsAndOmitsNulls()
     {
         var json = StudioJson.Serialize(TestData.CleanStory());
@@ -155,7 +192,7 @@ public sealed class SchemaRejectionTests
     [InlineData("/format/targetDurationSec", "\"30\"")]
     [InlineData("/format/targetDurationSec", "301")]
     [InlineData("/format/aspectRatio", "\"16:9\"")]
-    [InlineData("/schemaVersion", "2")]
+    [InlineData("/schemaVersion", "\"1\"")]
     [InlineData("/id", "\"Test Story\"")]
     [InlineData("/language", "\"vietnamese\"")]
     [InlineData("/scenes/0/dialogue/0/text", "\"   \"")]
@@ -240,6 +277,32 @@ public sealed class SchemaRejectionTests
     }
 
     private static JsonObject StoryJson() => JsonNode.Parse(StudioJson.Serialize(TestData.CleanStory()))!.AsObject();
+
+    [Theory]
+    [InlineData("/scenes/0/presentation/elements/0/animateIn", "\"move\"")]
+    [InlineData("/scenes/0/presentation/beats/1/animateOut", "\"pop\"")]
+    [InlineData("/scenes/0/presentation/beats/0/animateIn", "\"zoom\"")]
+    public void Parse_AnimationPresetOutsideSchema_IsRejected(string pointer, string valueJson)
+    {
+        var story = JsonNode.Parse(StudioJson.Serialize(TestData.AnimatedStory()))!.AsObject();
+        Set(story, pointer, JsonNode.Parse(valueJson));
+
+        AssertSchemaErrorAt(ParseInvalid<Story>(story, DocumentKind.Story), pointer);
+    }
+
+    [Theory]
+    [InlineData("/scenes/0/overlays/0/animation", "{}")]
+    [InlineData("/scenes/0/overlays/0/animation/x", "[]")]
+    [InlineData("/scenes/0/overlays/0/animation/x/1/easing", "\"bounce\"")]
+    [InlineData("/scenes/0/overlays/0/animation/x/0/atMs", "-1")]
+    [InlineData("/scenes/0/captions/0/animation/rotate", "[]")]
+    public void Parse_LayerAnimationOutsideSchema_IsRejected(string pointer, string valueJson)
+    {
+        var timeline = JsonNode.Parse(StudioJson.Serialize(TestData.AnimatedTimeline()))!.AsObject();
+        Set(timeline, pointer, JsonNode.Parse(valueJson));
+
+        AssertSchemaErrorAt(ParseInvalid<Timeline>(timeline, DocumentKind.Timeline), pointer);
+    }
 
     private static JsonObject TimelineJson() => JsonNode.Parse(StudioJson.Serialize(TestData.Timeline()))!.AsObject();
 

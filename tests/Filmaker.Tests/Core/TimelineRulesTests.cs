@@ -1,3 +1,4 @@
+using System.Globalization;
 using Filmaker.Core.Models;
 using Filmaker.Core.Validation;
 using Filmaker.Tests.TestSupport;
@@ -14,6 +15,81 @@ public sealed class TimelineRulesTests
 
     [Fact]
     public void Check_CleanTimeline_HasNoIssues() => Issues.AssertNoIssues(Check(TestData.Timeline()));
+
+    [Fact]
+    public void Check_KaraokeTimeline_HasNoIssues() => Issues.AssertNoIssues(Check(TestData.KaraokeTimeline()));
+
+    [Theory]
+    [InlineData("Xin|chao", "200-600|700-1300", "/scenes/0/captions/0/words")]
+    [InlineData("Xin", "200-600", "/scenes/0/captions/0/words")]
+    [InlineData("Xin|chào", "100-600|700-1300", "/scenes/0/captions/0/words/0")]
+    [InlineData("Xin|chào", "200-600|500-1300", "/scenes/0/captions/0/words/1")]
+    [InlineData("Xin|chào", "200-600|700-650", "/scenes/0/captions/0/words/1")]
+    [InlineData("Xin|chào", "200-600|700-1700", "/scenes/0/captions/0/words/1")]
+    public void Check_KaraokeWordsNotSpellingOrInsideTheCaption_IsError(string texts, string times, string path)
+    {
+        var words = texts.Split('|').Zip(times.Split('|'), (text, time) => new CaptionWord
+        {
+            Text = text,
+            StartMs = int.Parse(time.Split('-')[0], CultureInfo.InvariantCulture),
+            EndMs = int.Parse(time.Split('-')[1], CultureInfo.InvariantCulture),
+        }).ToList();
+        var timeline = WithScene(TestData.KaraokeTimeline(), 0, s => s with { Captions = [s.Captions[0] with { Words = words }] });
+
+        Assert.Equal(path, Issues.AssertSingle(Check(timeline), "TIMELINE_CAPTION_WORDS", Severity.Error).Path);
+    }
+
+    [Fact]
+    public void Check_AnimatedTimeline_HasNoIssues() => Issues.AssertNoIssues(Check(TestData.AnimatedTimeline()));
+
+    [Theory]
+    [InlineData("x", "0:0.1|0:0", "x/1")]
+    [InlineData("x", "0:0.1|1001:0", "x/1")]
+    [InlineData("y", "-1:0", "y/0")]
+    [InlineData("x", "0:1.5", "x/0/value")]
+    [InlineData("y", "0:NaN", "y/0/value")]
+    [InlineData("scale", "0:0", "scale/0/value")]
+    [InlineData("scale", "0:1|500:4.5", "scale/1/value")]
+    [InlineData("opacity", "0:0.5", "opacity")]
+    [InlineData("opacity", "0:1|300:0|600:1", "opacity")]
+    public void Check_OverlayKeyframesOutOfOrderOrRange_IsError(string track, string keys, string path)
+    {
+        var animation = track switch
+        {
+            "x" => new LayerAnimation { X = TestData.Keys(keys) },
+            "y" => new LayerAnimation { Y = TestData.Keys(keys) },
+            "scale" => new LayerAnimation { Scale = TestData.Keys(keys) },
+            _ => new LayerAnimation { Opacity = TestData.Keys(keys) },
+        };
+        var timeline = WithScene(TestData.AnimatedTimeline(), 0, s => s with { Overlays = [s.Overlays![0] with { Animation = animation }] });
+
+        var issue = Issues.AssertSingle(Check(timeline), "TIMELINE_LAYER_ANIMATION", Severity.Error);
+
+        Assert.Equal($"/scenes/0/overlays/0/animation/{path}", issue.Path);
+    }
+
+    [Fact]
+    public void Check_AnimatedCaptionWithoutPlacement_IsError()
+    {
+        var timeline = WithScene(TestData.AnimatedTimeline(), 0, s => s with { Captions = [s.Captions[0] with { Placement = null }] });
+
+        var issue = Issues.AssertSingle(Check(timeline), "TIMELINE_LAYER_ANIMATION", Severity.Error);
+
+        Assert.Equal("/scenes/0/captions/0/animation", issue.Path);
+    }
+
+    [Fact]
+    public void Check_CaptionKeyframePastItsEnd_IsError()
+    {
+        var timeline = WithScene(TestData.AnimatedTimeline(), 0, s => s with
+        {
+            Captions = [s.Captions[0] with { Animation = new LayerAnimation { Y = TestData.Keys("0:0|1501:0.1") } }],
+        });
+
+        var issue = Issues.AssertSingle(Check(timeline), "TIMELINE_LAYER_ANIMATION", Severity.Error);
+
+        Assert.Equal("/scenes/0/captions/0/animation/y/1", issue.Path);
+    }
 
     [Fact]
     public void Check_FilesMissing_ReportsEachAssetPath()

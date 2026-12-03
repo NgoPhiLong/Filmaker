@@ -21,6 +21,30 @@ public partial class MainWindow
 
     private static readonly string[] Positions = ["", .. Enum.GetValues<StagePosition>().Select(Snake)];
 
+    private static readonly Dictionary<LayerEntrance, string> EntranceLabels = new()
+    {
+        [LayerEntrance.Fade] = "Mờ dần",
+        [LayerEntrance.SlideLeft] = "Trượt sang trái",
+        [LayerEntrance.SlideRight] = "Trượt sang phải",
+        [LayerEntrance.SlideUp] = "Trượt lên",
+        [LayerEntrance.SlideDown] = "Trượt xuống",
+        [LayerEntrance.Pop] = "Phóng to",
+        [LayerEntrance.Move] = "Di chuyển",
+    };
+
+    private static readonly Dictionary<LayerExit, string> ExitLabels = new()
+    {
+        [LayerExit.Fade] = "Mờ dần",
+        [LayerExit.SlideLeft] = "Trượt sang trái",
+        [LayerExit.SlideRight] = "Trượt sang phải",
+        [LayerExit.SlideUp] = "Trượt lên",
+        [LayerExit.SlideDown] = "Trượt xuống",
+    };
+
+    private static readonly string[] BeatEntrances = ["", .. EntranceLabels.Values];
+    private static readonly string[] ElementEntrances = ["", .. EntranceLabels.Where(pair => pair.Key != LayerEntrance.Move).Select(pair => pair.Value)];
+    private static readonly string[] Exits = ["", .. ExitLabels.Values];
+
     private readonly ObservableCollection<DialogueRow> _dialogue = [];
     private readonly ObservableCollection<BeatRow> _beats = [];
     private readonly ObservableCollection<ElementRow> _elements = [];
@@ -79,6 +103,8 @@ public partial class MainWindow
         BeatGrid.Columns.Add(Combo("Biểu cảm", nameof(BeatRow.Expression), _expressions, 105));
         BeatGrid.Columns.Add(Combo("Vị trí", nameof(BeatRow.Position), Positions, 90));
         BeatGrid.Columns.Add(Combo("Hiển thị", nameof(BeatRow.Visible), new[] { "", Shown, Hidden }, 65));
+        BeatGrid.Columns.Add(Combo("Vào", nameof(BeatRow.AnimateIn), BeatEntrances, 110));
+        BeatGrid.Columns.Add(Combo("Ra", nameof(BeatRow.AnimateOut), Exits, 110));
 
         ElementGrid.ItemsSource = _elements;
         ElementGrid.Columns.Add(Text("Loại", nameof(ElementRow.Type), 45, readOnly: true));
@@ -90,6 +116,26 @@ public partial class MainWindow
         ElementGrid.Columns.Add(Text("Y", nameof(ElementRow.Y), 50));
         ElementGrid.Columns.Add(Text("Rộng", nameof(ElementRow.Width), 50));
         ElementGrid.Columns.Add(Text("Cao", nameof(ElementRow.Height), 50));
+        ElementGrid.Columns.Add(Combo("Vào", nameof(ElementRow.AnimateIn), ElementEntrances, 110));
+        ElementGrid.Columns.Add(Combo("Ra", nameof(ElementRow.AnimateOut), Exits, 110));
+    }
+
+    private static string Label<T>(T? value, Dictionary<T, string> labels) where T : struct, Enum =>
+        value is { } item ? labels[item] : "";
+
+    private static T? ParseLabel<T>(string label, Dictionary<T, string> labels, string name) where T : struct, Enum
+    {
+        if (EmptyToNull(label) is not { } text)
+        {
+            return null;
+        }
+
+        foreach (var (value, itemLabel) in labels)
+        {
+            if (itemLabel == text) return value;
+        }
+
+        throw new FormatException($"Chuyển động {name} '{text}' không hợp lệ.");
     }
 
     private static DataGridTextColumn Text(string header, string property, DataGridLength width, bool readOnly = false) =>
@@ -283,6 +329,8 @@ public partial class MainWindow
                     Y = Number(element.Y),
                     Width = Number(element.Width),
                     Height = Number(element.Height),
+                    AnimateIn = Label(element.AnimateIn, EntranceLabels),
+                    AnimateOut = Label(element.AnimateOut, ExitLabels),
                 });
             }
         }
@@ -331,6 +379,8 @@ public partial class MainWindow
                 Expression = beat?.Expression ?? "",
                 Position = beat?.Position is { } position ? Snake(position) : "",
                 Visible = beat?.Visible is null ? "" : beat.Visible.Value ? Shown : Hidden,
+                AnimateIn = Label(beat?.AnimateIn, EntranceLabels),
+                AnimateOut = Label(beat?.AnimateOut, ExitLabels),
             });
         }
     }
@@ -345,9 +395,22 @@ public partial class MainWindow
             var expression = EmptyToNull(row.Expression);
             var position = EmptyToNull(row.Position) is { } text ? ParseEnum<StagePosition>(text) : (StagePosition?)null;
             var visible = row.Visible switch { Shown => true, Hidden => (bool?)false, _ => null };
-            if (start is not null || pose is not null || expression is not null || position is not null || visible is not null)
+            var animateIn = ParseLabel(row.AnimateIn, EntranceLabels, "vào");
+            var animateOut = ParseLabel(row.AnimateOut, ExitLabels, "ra");
+            if (start is not null || pose is not null || expression is not null || position is not null || visible is not null
+                || animateIn is not null || animateOut is not null)
             {
-                beats.Add(new PresentationBeat { Line = row.Line, StartMs = start, Pose = pose, Expression = expression, Position = position, Visible = visible });
+                beats.Add(new PresentationBeat
+                {
+                    Line = row.Line,
+                    StartMs = start,
+                    Pose = pose,
+                    Expression = expression,
+                    Position = position,
+                    Visible = visible,
+                    AnimateIn = animateIn,
+                    AnimateOut = animateOut,
+                });
             }
         }
 
@@ -414,6 +477,8 @@ public partial class MainWindow
                     Y = RequiredDouble(row.Y, "Y"),
                     Width = RequiredDouble(row.Width, "chiều rộng"),
                     Height = RequiredDouble(row.Height, "chiều cao"),
+                    AnimateIn = ParseLabel(row.AnimateIn, EntranceLabels, "vào"),
+                    AnimateOut = ParseLabel(row.AnimateOut, ExitLabels, "ra"),
                 };
             }).ToList();
 

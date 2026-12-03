@@ -20,6 +20,11 @@ internal static class UsageGuide
         • Nhân vật theo câu: đổi tư thế, biểu cảm, vị trí, hiện/ẩn theo từng câu (chế độ nhiều lớp).
         • Nền, chữ và đạo cụ: nền màu, bối cảnh studio hoặc ảnh/clip; thêm chữ và ảnh đạo cụ
           với vị trí X/Y/rộng/cao theo tỉ lệ 0–1 của khung dọc 9:16.
+        • Cột Vào / Ra (cả nhân vật và chữ/đạo cụ): mờ dần, trượt sang trái/phải/lên/xuống, phóng to (chỉ khi vào)
+          hoặc di chuyển (nhân vật: trượt từ vị trí của câu trước). Để trống là hiện/ẩn ngay.
+          Thời lượng theo brand.timing.layerAnimationMs (mặc định 350 ms, 0 để tắt).
+        • Ảnh/clip ngang được thu vừa khung dọc; phần dư là bản mờ của chính hình đó
+          (tắt bằng "containFill": "color" trong brand.video).
         • Bật Chế độ nhiều lớp để dựng nền, nhân vật và chữ/đạo cụ thành các lớp riêng (mặc định 15 fps,
           không có chuyển động khẩu hình).
         • Lưu kịch bản: dữ liệu được kiểm tra theo schema và quy tắc studio trước khi ghi. Nếu còn lỗi,
@@ -34,6 +39,9 @@ internal static class UsageGuide
           Để trống: tiếng Việt dùng NamMinh cho nhân vật và HoaiMy cho người dẫn chuyện.
         • Tạo giọng đọc + SRT: mỗi câu tạo assets\voice\<scene>-<số-câu>.mp3 và .srt.
           Chỉ câu chưa có hoặc đã sửa lời/giọng/tốc độ mới được tạo lại.
+        • Với edge-tts ≥ 7 (python -m pip install -U edge-tts), mỗi câu có thêm .words.json: mốc thời gian từng từ
+          để phụ đề hiện đúng lúc đọc. Muốn tô màu từng từ (karaoke), thêm "highlightColor" vào kiểu phụ đề
+          trong brand.json.
         • File tự thu (wav, mp3… do bạn đặt vào) được ưu tiên và không bao giờ bị ghi đè.
         • Dịch vụ miễn phí đôi khi từ chối kết nối; ứng dụng tự thử lại. Câu vẫn lỗi: bấm tạo lại sau ít phút.
 

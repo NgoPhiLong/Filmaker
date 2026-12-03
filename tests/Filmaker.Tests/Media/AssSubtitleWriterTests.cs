@@ -98,6 +98,36 @@ public sealed class AssSubtitleWriterTests
     }
 
     [Fact]
+    public void Write_AnimatedCaption_SplitsAtKeyframesAndSamplesEasedStretches()
+    {
+        var dialogue = AssSubtitleWriter.Write(TestData.AnimatedTimeline()).Split('\n')
+            .Where(line => line.StartsWith("Dialogue:", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Equal(19, dialogue.Count);
+        Assert.Equal(@"Dialogue: 0,0:00:00.15,0:00:00.19,main,,0,0,0,,{\an5\pos(540,384)\fscx60\fscy60\t(\fscx68.42\fscy68.42)\fade(255,227,227,0,40,40,40)}Xin chào", dialogue[0]);
+        Assert.Equal(@"Dialogue: 0,0:00:00.50,0:00:01.30,main,,0,0,0,,{\an5\pos(540,384)}Xin chào", dialogue[9]);
+        Assert.Equal(@"Dialogue: 0,0:00:01.61,0:00:01.65,main,,0,0,0,,{\an5\move(540,505,540,538)\fade(227,255,255,0,40,40,40)}Xin chào", dialogue[^1]);
+        var times = dialogue.Select(line => line.Split(',')).Select(fields => (Start: fields[1], End: fields[2])).ToList();
+        Assert.All(times.Zip(times.Skip(1)), pair => Assert.Equal(pair.First.End, pair.Second.Start));
+    }
+
+    [Fact]
+    public void AnimatedEvents_LinearStretchesStayWholeAndHiddenStretchesAreDropped()
+    {
+        var animation = new LayerAnimation { X = TestData.Keys("0:0.1|1000:0"), Opacity = TestData.Keys("500:0|1000:1") };
+
+        var events = AssSubtitleWriter.AnimatedEvents(animation, 0, 1500, 100, 100, 1000, 1000).ToList();
+
+        Assert.Equal(
+            [
+                (500, 1000, @"\an5\move(150,100,100,100)\fade(255,0,0,0,500,500,500)"),
+                (1000, 1500, @"\an5\pos(100,100)"),
+            ],
+            events);
+    }
+
+    [Fact]
     public void Write_TestTimeline_ProducesHeaderStyleAndDialogue()
     {
         var ass = AssSubtitleWriter.Write(TestData.Timeline());
@@ -178,5 +208,86 @@ public sealed class AssSubtitleWriterTests
             dialogue);
         Assert.Equal(new[] { "main", "title" }, styles.Select(s => s.Split(',')[0]["Style: ".Length..]));
         Assert.EndsWith(",8,64,160,560,1", styles[1]);
+    }
+
+    [Fact]
+    public void Write_HighlightStyleWithWords_SweepsEachWordAndWaitsThroughPauses()
+    {
+        var timeline = TestData.KaraokeTimeline() with
+        {
+            CaptionStyles = new Dictionary<string, TimelineCaptionStyle>
+            {
+                ["main"] = TestData.TimelineStyle() with { HighlightColor = "#FFD60A", Uppercase = true },
+            },
+            Scenes =
+            [
+                TestData.TimelineScene("s1", 0, 2000, "img_s1"),
+                TestData.TimelineScene("s2", 2000, 2000, "img_s2") with
+                {
+                    Captions =
+                    [
+                        new Caption
+                        {
+                            Text = "Hôm qua,\nchín {giờ}",
+                            StartMs = 100,
+                            EndMs = 1500,
+                            StyleId = "main",
+                            Words =
+                            [
+                                new CaptionWord { Text = "Hôm", StartMs = 113, EndMs = 313 },
+                                new CaptionWord { Text = "qua,", StartMs = 313, EndMs = 688 },
+                                new CaptionWord { Text = "chín", StartMs = 875, EndMs = 1125 },
+                                new CaptionWord { Text = "{giờ}", StartMs = 1125, EndMs = 1400 },
+                            ],
+                        },
+                    ],
+                },
+            ],
+        };
+
+        var ass = AssSubtitleWriter.Write(timeline);
+
+        // Centiseconds from the event start (2.10 s): 1 + 20 + 38 + 19 + 25 + 27 = 130 = 3.40 s - 2.10 s.
+        Assert.Contains(
+            @"Dialogue: 0,0:00:02.10,0:00:03.50,main,,0,0,0,,{\1c&H0AD6FF&\2c&HFFFFFF&}{\k1}{\kf20}HÔM {\kf38}QUA,\N{\k19}{\kf25}CHÍN {\kf27}(GIỜ)" + "\n",
+            ass);
+    }
+
+    [Fact]
+    public void Write_WordsWithoutHighlightOrHighlightWithoutWords_StayPlain()
+    {
+        var karaoke = TestData.KaraokeTimeline();
+        var noHighlight = karaoke with { CaptionStyles = TestData.Timeline().CaptionStyles };
+        var noWords = TestData.Timeline() with { CaptionStyles = karaoke.CaptionStyles };
+
+        Assert.EndsWith(",main,,0,0,0,,Xin chào\n", AssSubtitleWriter.Write(noHighlight));
+        Assert.EndsWith(",main,,0,0,0,,Xin chào\n", AssSubtitleWriter.Write(noWords));
+        Assert.Contains(@",main,,0,0,0,,{\1c&H0AD6FF&\2c&HFFFFFF&}{\k5}{\kf40}Xin {\k10}{\kf60}chào" + "\n", AssSubtitleWriter.Write(karaoke));
+    }
+
+    [Theory]
+    [InlineData("Xin|chao")]
+    [InlineData("Xin")]
+    [InlineData("Xin|chào|bạn")]
+    public void Karaoke_WordsNotSpellingTheText_FallsBackToPlain(string texts)
+    {
+        var words = texts.Split('|').Select((text, i) => new CaptionWord { Text = text, StartMs = i * 100, EndMs = i * 100 + 50 }).ToList();
+
+        Assert.Null(AssSubtitleWriter.Karaoke("Xin chào", words, 0, 0, false, "#FFFFFF", "#FFD60A"));
+    }
+
+    [Fact]
+    public void Karaoke_PunctuationOnlyTokenAndLeadingBreak_AreKept()
+    {
+        CaptionWord[] words =
+        [
+            new() { Text = "Ơ", StartMs = 0, EndMs = 200 },
+            new() { Text = "–", StartMs = 200, EndMs = 200 },
+            new() { Text = "kìa", StartMs = 300, EndMs = 600 },
+        ];
+
+        Assert.Equal(
+            @"{\1c&H0AD6FF&\2c&HFFFFFF&}\N{\kf20}Ơ {\kf0}– {\k10}{\kf30}kìa",
+            AssSubtitleWriter.Karaoke("\nƠ – kìa", words, 0, 0, false, "#FFFFFF", "#FFD60A"));
     }
 }

@@ -9,4 +9,8 @@
     <InternalsVisibleTo Include="Filmaker.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="edge_tts_words.py" LogicalName="Filmaker.Speech.edge_tts_words.py" />
+  </ItemGroup>
+
 </Project>

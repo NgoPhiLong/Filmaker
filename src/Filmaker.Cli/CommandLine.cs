@@ -100,6 +100,8 @@ internal static class CommandLine
 
             Ghi assets/voice/<scene>-<n>.mp3 và .srt cạnh story.json. Giọng lấy từ story.voice
             (speakers, rồi default); nếu thiếu thì dùng giọng mặc định theo ngôn ngữ của story.
+            Với edge-tts ≥ 7 chạy bằng Python, ghi thêm <scene>-<n>.words.json (mốc thời gian từng từ) để phụ đề
+            bám theo lời đọc và tô màu karaoke; câu cũ chưa có file này cũng được tạo lại.
             Câu đã sửa lời, đổi giọng hoặc tốc độ được tạo lại; file giọng tự thu không bao giờ bị ghi đè.
             Cần Python và 'python -m pip install edge-tts' (hoặc biến môi trường FILMAKER_EDGE_TTS).
             Lời thoại được gửi tới dịch vụ giọng nói trực tuyến của Microsoft, nên cần kết nối mạng.
